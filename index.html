@@ -142,13 +142,38 @@ tbody tr:hover{background:var(--accent-soft)}
 .card.maxi #heat td,.card.maxi #heat th{font-size:13px;padding:6px 8px}
 .maxi-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:39}
 body.has-maxi{overflow:hidden}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:0 0 6px;overflow-x:auto}
+.tabs button{font:inherit;font-weight:600;font-size:14px;border:0;background:transparent;color:var(--ink2);padding:8px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pprog{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pbar{width:240px;max-width:50vw;height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.btn.disabled{opacity:.55;pointer-events:none}
+#pcHeat td,#pcHeat th{text-align:center;padding:4px 6px;font-size:12px}
+#pcHeat td:first-child,#pcHeat th:first-child{text-align:left}
+.howto{background:var(--bg);border-radius:8px;padding:6px 10px;margin:4px 0 6px}
+.howto summary{cursor:pointer;font-weight:600;font-size:13px}
 footer{color:var(--muted);font-size:12px;padding:16px 0 32px}
+body.capturing .tscroll{max-height:none!important;overflow:visible!important}
+tr.drow{cursor:pointer}
+tr.drow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.drill{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:35;display:flex;align-items:center;justify-content:center;padding:10px}
+.drill-card{background:var(--bg);color:var(--ink);border-radius:12px;width:min(1200px,100%);max-height:96vh;overflow:auto;padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.drill-head{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.drill-head h2{margin:0;font-size:20px}
+.drill-head .cap{margin:2px 0 0}
+.drill-box{position:relative;height:300px}
+.drill .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.drill .kpi .val{font-size:24px}
+.drill-nav{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:520px){.kpi .val{font-size:24px}.chart-box{height:260px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
+  <nav class="tabs" id="tabs" role="tablist" data-noexport><button type="button" role="tab" data-tab="loan" aria-selected="true">ผลการปล่อยสินเชื่อ</button><button type="button" role="tab" data-tab="port" aria-selected="false">คุณภาพพอร์ต (รายสัญญา)</button></nav>
   <div data-pdf="head">
   <header class="top">
     <div>
@@ -165,6 +190,7 @@ footer{color:var(--muted);font-size:12px;padding:16px 0 32px}
     </div>
   </header>
   </div>
+  <div id="tabLoan">
   <div class="card empty hidden" id="emptyState" data-noexport>
     <h2>เริ่มต้นด้วยการอัปโหลดไฟล์ข้อมูล</h2>
     <p>กดปุ่ม "อัปโหลดไฟล์ข้อมูลใหม่" ด้านบน หรือลากไฟล์ Excel (.xlsx) มาวางที่กรอบนี้</p>
@@ -199,7 +225,28 @@ footer{color:var(--muted);font-size:12px;padding:16px 0 32px}
   </div>
   <div class="grid" data-pdf="row2">
     <div class="card"><h3>ยอดปล่อยแยกประเภทสินเชื่อ รายเดือน</h3><p class="cap">แท่งซ้อน: สินเชื่อทั่วไป (ยกเว้นปุ๋ย) + สินเชื่อปุ๋ย · เส้นประ = เป้ารวม</p><div class="chart-box"><canvas id="ch3" role="img" aria-label="กราฟแท่งยอดปล่อยแยกประเภท"></canvas></div></div>
-    <div class="card"><h3>สินเชื่อทั่วไป เทียบ สินเชื่อปุ๋ย (% ทำได้)</h3><p class="cap">ติดตามว่าประเภทใดฉุดผลรวม</p><div class="chart-box"><canvas id="ch4" role="img" aria-label="กราฟเส้น % ทำได้ ทั่วไปเทียบปุ๋ย"></canvas></div></div>
+    <div class="card"><h3 id="t4">สินเชื่อทั่วไป เทียบ สินเชื่อปุ๋ย (% ทำได้)</h3>
+      <div class="fgroup" style="margin:6px 0 2px"><span class="lab">มุมมอง</span><span class="seg" role="group" aria-label="มุมมองการเปรียบเทียบ" id="seg4">
+        <button type="button" data-v="total" aria-pressed="true">รวมภาคที่เลือก</button>
+        <button type="button" data-v="both" aria-pressed="false">เทียบรายภาค</button>
+        <button type="button" data-v="gen" aria-pressed="false">รายภาค: ทั่วไป</button>
+        <button type="button" data-v="fert" aria-pressed="false">รายภาค: ปุ๋ย</button></span></div>
+      <p class="cap" id="c4">ติดตามว่าประเภทใดฉุดผลรวม</p><div class="chart-box"><canvas id="ch4" role="img" aria-label="กราฟเส้น % ทำได้ ทั่วไปเทียบปุ๋ย"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:8px" data-pdf="row2b" id="cmpCard">
+    <h3 id="t21">เปรียบเทียบภาค แยกตามประเภทสินเชื่อ</h3>
+    <label class="cpick" style="position:absolute;top:6px;right:78px" data-noexport><input type="checkbox" id="cmpLbl" style="width:16px;height:16px" checked> แสดงตัวเลข</label>
+    <div class="fgroup" style="margin:6px 0 4px"><label class="lab" for="cmpMetric">เปรียบเทียบ</label>
+      <select id="cmpMetric"><option value="pct">% ทำได้ตามเป้า</option><option value="act">ยอดทำได้ (ล้านบาท)</option><option value="tgt">เป้าหมาย (ล้านบาท)</option><option value="gap">ยอดขาดเป้า (ล้านบาท)</option><option value="share">สัดส่วนยอดทำได้ของภาค (%)</option></select>
+      <span class="cap" id="c21" style="margin:0"></span></div>
+    <details class="howto" data-noexport><summary>วิธีอ่านกราฟ</summary>
+      <ul class="note" style="margin:6px 0 0;padding-left:18px">
+        <li>แต่ละกลุ่มคือประเภทสินเชื่อ (ทั่วไป ยกเว้นปุ๋ย / ปุ๋ย / รวม) แท่งในกลุ่มคือแต่ละภาค สีและรูปทรงตามภาค</li>
+        <li>เส้นประในแต่ละกลุ่ม = ค่าของภาคที่เลือกรวมกัน (สำหรับ % ทำได้) หรือค่าเฉลี่ยต่อภาค (สำหรับยอดเงิน) แท่งที่อยู่ใต้เส้นประคือภาคที่ต่ำกว่าภาพรวม</li>
+        <li>ตัวเลขใต้กลุ่มคือค่ารวมของกลุ่มนั้น · ใช้ตัวกรองเดือนและภาคด้านบน · ชี้ที่แท่งเพื่อดูรายละเอียด</li>
+      </ul></details>
+    <div class="chart-box tall"><canvas id="ch21" role="img" aria-label="กราฟแท่งเปรียบเทียบภาคแยกตามประเภทสินเชื่อ"></canvas></div>
+    <p class="note" id="n21"></p>
   </div>
   <div class="grid" data-pdf="row3">
     <div class="card"><h3 id="t5">เป้า เทียบ ทำได้ รายภาค</h3><p class="cap" id="c5"></p><div class="chart-box"><canvas id="ch5" role="img" aria-label="กราฟแท่งเป้าเทียบทำได้รายภาค"></canvas></div></div>
@@ -223,7 +270,7 @@ footer{color:var(--muted);font-size:12px;padding:16px 0 32px}
   </div>
 
   <h2 class="sec-h" data-pdf="secA">การวิเคราะห์เชิงลึก</h2>
-  <p class="sec-sub">ใช้ตัวกรองเดียวกับด้านบน (เดือน ภาค ประเภทสินเชื่อ)</p>
+  <p class="sec-sub">ใช้ตัวกรองเดียวกับด้านบน (เดือน ภาค ประเภทสินเชื่อ) · คลิกแท่งหรือจุดของพื้นที่ในกราฟเพื่อดูรายละเอียดพื้นที่นั้น</p>
   <div class="grid" data-pdf="row6">
     <div class="card"><h3 id="t11">ผลงาน เทียบ NPL รายพื้นที่</h3><p class="cap" id="c11"></p><div class="chart-box tall"><canvas id="ch11" role="img" aria-label="กราฟจุด % ทำได้เทียบ NPL"></canvas></div><p class="note" id="n11"></p></div>
     <div class="card"><h3 id="t12">พื้นที่ที่ขาดเป้ามากที่สุด (บาท)</h3><p class="cap" id="c12"></p><div class="chart-box tall"><canvas id="ch12" role="img" aria-label="กราฟ Pareto ยอดขาดเป้า"></canvas></div><p class="note" id="n12"></p></div>
@@ -264,9 +311,157 @@ footer{color:var(--muted);font-size:12px;padding:16px 0 32px}
   </div>
   </div>
   <footer id="foot"></footer>
+  </div>
+  <div id="tabPort" class="hidden">
+  <div class="card" id="pUpCard" data-noexport style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between">
+    <div style="min-width:0"><b>ข้อมูลพอร์ตที่ใช้อยู่:</b> <span id="pSrc">ยังไม่มีข้อมูล</span>
+      <div class="pprog hidden" id="pProgWrap"><div class="pbar"><i id="pProg"></i></div><span class="note" id="pProgTxt" style="margin:0"></span></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <label class="btn primary" id="pBtnUp" for="pFile" tabindex="0">อัปโหลดไฟล์พอร์ต (CSV)</label>
+      <input type="file" id="pFile" accept=".csv,.txt,.xlsx,.xls" class="hidden">
+      <button class="btn" id="pBtnClear" type="button">ล้างข้อมูลพอร์ต</button>
+    </div>
+  </div>
+  <div class="card empty" id="pEmpty" data-noexport>
+    <h2>อัปโหลดไฟล์พอร์ตรายสัญญา</h2>
+    <p>ไฟล์รายสัญญามีขนาดใหญ่ ให้บันทึกเป็น CSV ก่อน: เปิดไฟล์ใน Excel → <b>File → Save As</b> → เลือกชนิด <b>CSV UTF-8 (Comma delimited) (*.csv)</b> แล้วกดปุ่ม "อัปโหลดไฟล์พอร์ต (CSV)" หรือลากไฟล์มาวางที่กรอบนี้</p>
+    <p class="note">ไฟล์ถูกอ่านในเบราว์เซอร์ทีละส่วน ไม่ถูกส่งไปที่อื่น · เก็บไว้เฉพาะผลสรุป (ไม่เก็บรายสัญญา) refresh แล้วข้อมูลยังอยู่<br>
+    คอลัมน์ที่ใช้: ContractStatus, NL_RegionName, EIRAgingRemainCost, NewloanNetAmount, เดือน, NL_ContractTypeName, NL_BranchName, NL_AreaName, LTVPercent, ContractPeriodTotal, NL_CarTypeNameGroup, NL_CarYearAD, NL_GroupInterestRateName, GradePL, NL_ChannelName, NL_Career, NL_AgeOnContract, NL_CustomerSalary, NL_Gender, GuarantorStatus, EducationLevelName, NL_CMMarital, NL_CMHomeRight, CreditUserWorkAgeAtContractDateByDay, PlantName, ReportDate<br>
+    ไฟล์ .xlsx ใช้ได้เฉพาะไฟล์เล็ก (ไม่เกิน 40 MB)</p>
+  </div>
+  <div id="pDash" class="hidden">
+    <div class="filters" data-noexport>
+      <div class="fgroup"><span class="lab">ภาค</span><span class="chips" id="pRegChips" role="group" aria-label="เลือกภาค"></span></div>
+      <div class="fgroup"><label class="lab" for="pProd">ประเภทสินเชื่อ</label><select id="pProd"></select></div>
+      <div class="fgroup"><label class="lab" for="pSkin">ธีม</label><select id="pSkin" aria-label="เลือกธีม"></select></div>
+    </div>
+    <section data-pdf="p-kpi">
+      <div class="kpis" id="pKpis"></div>
+      <div class="card insights"><h2>ข้อสังเกตคุณภาพพอร์ต</h2><ul id="pInsights"></ul></div>
+    </section>
+    <div class="card" style="margin-top:8px" data-pdf="p-a">
+      <h3 id="pt1">เปรียบเทียบภาค แยกตามชั้นหนี้</h3>
+      <label class="cpick" style="position:absolute;top:6px;right:78px" data-noexport><input type="checkbox" id="pLbl1" style="width:16px;height:16px" checked> แสดงตัวเลข</label>
+      <div class="fgroup" style="margin:6px 0 4px"><label class="lab" for="pM1">เปรียบเทียบ</label>
+        <select id="pM1"><option value="sOut">สัดส่วนชั้นหนี้ (ยอดคงค้าง)</option><option value="sN">สัดส่วนชั้นหนี้ (จำนวนสัญญา)</option><option value="out">ยอดคงค้าง (ล้านบาท)</option><option value="n">จำนวนสัญญา</option></select>
+        <span class="cap" id="pc1" style="margin:0"></span></div>
+      <details class="howto" data-noexport><summary>วิธีอ่านกราฟ</summary><ul class="note" style="margin:6px 0 0;padding-left:18px">
+        <li>ชั้น P = ยังไม่ถึงกำหนด/ค้างไม่เกิน 30 วัน · SM = ค้าง 31–90 วัน รวม PDR SM และ TDR SM · NPL = ค้างเกิน 90 วัน รวม TDR NPL</li>
+        <li>แท่งในกลุ่มคือแต่ละภาค · เส้นประ = ค่ารวมของภาคที่เลือก · ภาคที่แท่ง NPL สูงกว่าเส้นประคือภาคที่คุณภาพหนี้แย่กว่าภาพรวม</li>
+        <li>นับเฉพาะสัญญาที่ยังไม่ปิด (ContractStatus ไม่ขึ้นต้นด้วย "ปิด") · ยอดคงค้างใช้ EIRAgingRemainCost</li></ul></details>
+      <div class="chart-box tall"><canvas id="pq1" role="img" aria-label="กราฟเปรียบเทียบภาคแยกตามชั้นหนี้"></canvas></div>
+      <p class="note" id="pn1"></p>
+    </div>
+    <div class="grid" data-pdf="p-b">
+      <div class="card"><h3>รายละเอียดสถานะค้างชำระ</h3><p class="cap" id="pc2"></p><div class="chart-box tall"><canvas id="pq2" role="img" aria-label="กราฟแท่งซ้อนสถานะค้างชำระรายภาค"></canvas></div></div>
+      <div class="card"><h3 id="pt3">Vintage: คุณภาพหนี้ตามเดือนที่ปล่อย</h3>
+        <div class="fgroup" style="margin:6px 0 2px"><label class="lab" for="pVm">ตัวชี้วัด</label><select id="pVm"><option value="bad">% สัญญาเสีย (NPL ตอนนี้ + ปิดยึด/ไม่คุ้มฟ้อง/ฟ้อง)</option><option value="npl">% NPL ของยอดคงค้าง (สัญญาที่ยังไม่ปิด)</option><option value="amt">ยอดปล่อย (ล้านบาท)</option><option value="cnt">จำนวนสัญญาที่ปล่อย</option></select>
+          <label class="lab" for="pVf">ตั้งแต่</label><select id="pVf"></select></div>
+        <p class="cap" id="pc3"></p><div class="chart-box tall"><canvas id="pv1" role="img" aria-label="กราฟเส้น Vintage"></canvas></div><p class="note" id="pn3"></p></div>
+    </div>
+    <div class="card" style="margin-top:8px" data-pdf="p-d">
+      <h3 id="pt4">ปัจจัยด้านสินเชื่อและหลักประกัน</h3>
+      <label class="cpick" style="position:absolute;top:6px;right:78px" data-noexport><input type="checkbox" id="pLbl4" style="width:16px;height:16px" checked> แสดงตัวเลข</label>
+      <div class="fgroup" style="margin:6px 0 4px"><label class="lab" for="pD4">ปัจจัย</label><select id="pD4"></select>
+        <label class="lab" for="pM4">ตัวชี้วัด</label><select id="pM4" class="pMet"></select><span class="cap" id="pc4" style="margin:0"></span></div>
+      <div class="chart-box tall"><canvas id="pr1" role="img" aria-label="กราฟปัจจัยด้านสินเชื่อ"></canvas></div><p class="note" id="pn4"></p>
+    </div>
+    <div class="card" style="margin-top:8px" data-pdf="p-e">
+      <h3 id="pt5">ปัจจัยด้านลูกค้าและเจ้าหน้าที่</h3>
+      <label class="cpick" style="position:absolute;top:6px;right:78px" data-noexport><input type="checkbox" id="pLbl5" style="width:16px;height:16px" checked> แสดงตัวเลข</label>
+      <div class="fgroup" style="margin:6px 0 4px"><label class="lab" for="pD5">ปัจจัย</label><select id="pD5"></select>
+        <label class="lab" for="pM5">ตัวชี้วัด</label><select id="pM5" class="pMet"></select><span class="cap" id="pc5" style="margin:0"></span></div>
+      <div class="chart-box tall"><canvas id="pr2" role="img" aria-label="กราฟปัจจัยด้านลูกค้า"></canvas></div><p class="note" id="pn5"></p>
+    </div>
+    <h2 class="sec-h" style="margin-top:14px" data-pdf="p-c0">วิเคราะห์ลูกค้า: อาชีพ · อายุ · ประเภทรถ · LTV</h2>
+    <div class="card hidden" id="pcOld" data-noexport><b>ส่วนนี้ต้องใช้ข้อมูลที่อัปโหลดด้วยเวอร์ชันใหม่</b><p class="note" style="margin:4px 0 0">กรุณาอัปโหลดไฟล์พอร์ต (CSV) อีกครั้ง เพื่อคำนวณตารางไขว้ระหว่างอาชีพ อายุ ประเภทรถ และ LTV</p></div>
+    <div id="pcBody">
+    <div class="card" data-pdf="p-c1">
+      <div class="fgroup" style="margin:0 0 6px"><label class="lab" for="pcMet">ตัวชี้วัด</label>
+        <select id="pcMet"><option value="npl">% NPL (ของยอดคงค้าง)</option><option value="smnpl">% SM + NPL (ของยอดคงค้าง)</option><option value="share">สัดส่วนยอดคงค้างในพอร์ต</option><option value="avg">ยอดคงค้างเฉลี่ยต่อสัญญา (บาท)</option><option value="cnt">จำนวนสัญญาคงค้าง</option></select>
+        <span class="cap" id="pcCap" style="margin:0"></span></div>
+      <ul class="note" id="pcIns" style="margin:0 0 4px;padding-left:18px;color:var(--ink)"></ul>
+    </div>
+    <div class="grid" data-pdf="p-c2">
+      <div class="card"><h3>อาชีพ</h3><p class="cap" id="pcc_career"></p><div class="chart-box tall"><canvas id="pc_career" role="img" aria-label="กราฟอาชีพ"></canvas></div></div>
+      <div class="card"><h3>ช่วงอายุลูกค้า</h3><p class="cap" id="pcc_age"></p><div class="chart-box tall"><canvas id="pc_age" role="img" aria-label="กราฟอายุ"></canvas></div></div>
+    </div>
+    <div class="grid" data-pdf="p-c3">
+      <div class="card"><h3>ประเภทรถ</h3><p class="cap" id="pcc_car"></p><div class="chart-box tall"><canvas id="pc_car" role="img" aria-label="กราฟประเภทรถ"></canvas></div></div>
+      <div class="card"><h3>ช่วง LTV</h3><p class="cap" id="pcc_ltv"></p><div class="chart-box tall"><canvas id="pc_ltv" role="img" aria-label="กราฟ LTV"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:8px" data-pdf="p-c4">
+      <h3>แผนที่ความเสี่ยงกลุ่มลูกค้า</h3>
+      <div class="fgroup" style="margin:6px 0 4px"><label class="lab" for="pcMapDim">แสดงกลุ่มของ</label>
+        <select id="pcMapDim"><option value="all">ทั้ง 4 ปัจจัย</option><option value="career">อาชีพ</option><option value="age">อายุ</option><option value="car">ประเภทรถ</option><option value="ltv">LTV</option></select>
+        <span class="cap" style="margin:0">แกนนอน = สัดส่วนยอดคงค้างในพอร์ต · แกนตั้ง = % NPL · ขนาดวง = จำนวนสัญญา · เส้นประ = NPL เฉลี่ยพอร์ต · มุมขวาบน = กลุ่มใหญ่และเสี่ยง ควรดูแลก่อน</span></div>
+      <div class="chart-box tall"><canvas id="pcMap" role="img" aria-label="แผนที่ความเสี่ยงกลุ่มลูกค้า"></canvas></div><p class="note" id="pcMapNote"></p>
+    </div>
+    <section class="card maxable" id="pcHeatCard" style="margin-top:8px" data-pdf="p-c5">
+      <div class="tools"><div><h3 id="pcHeatT">ตารางไขว้ลูกค้า</h3><p class="cap" id="pcHeatCap" style="margin:0"></p></div></div>
+      <div class="fgroup" style="margin:0 0 6px"><label class="lab" for="pcRow">แถว</label><select id="pcRow"></select>
+        <label class="lab" for="pcCol">คอลัมน์</label><select id="pcCol"></select>
+        <label class="lab" for="pcHM">ตัวชี้วัด</label><select id="pcHM"><option value="npl">% NPL (ของยอดคงค้าง)</option><option value="smnpl">% SM + NPL</option><option value="share">สัดส่วนยอดคงค้างในพอร์ต</option><option value="cnt">จำนวนสัญญา</option></select>
+        <span class="hm-legend" id="pcHeatLeg"></span></div>
+      <div class="tscroll" style="max-height:560px"><table id="pcHeat"></table></div>
+      <p class="note" id="pcHeatNote"></p>
+    </section>
+    </div>
+    <h2 class="sec-h" style="margin-top:14px" data-pdf="p-y0">ผลการชำระและดอกเบี้ย</h2>
+    <div class="card hidden" id="pyOld" data-noexport><b>ส่วนนี้ต้องใช้ข้อมูลที่อัปโหลดด้วยเวอร์ชันใหม่</b><p class="note" style="margin:4px 0 0">กรุณาอัปโหลดไฟล์พอร์ต (CSV) อีกครั้ง เพื่อคำนวณผลการชำระและดอกเบี้ย</p></div>
+    <div id="pyBody">
+    <section data-pdf="p-y1"><div class="kpis" id="pyKpis"></div>
+      <details class="howto" data-noexport><summary>ตัวเลขชุดนี้คำนวณอย่างไร</summary><ul class="note" style="margin:6px 0 0;padding-left:18px">
+        <li><b>อัตราดอกเบี้ยเฉลี่ย</b> = NL_HighInterest (อัตราต่อปีตามสัญญา) ถ่วงน้ำหนักด้วยยอดคงค้าง</li>
+        <li><b>ดอกเบี้ยตามสัญญา</b> = NL_ContractInterest รวมทั้งอายุสัญญาของสัญญาที่ยังไม่ปิด</li>
+        <li><b>ดอกเบี้ยรับแล้ว (ประมาณ)</b> = ดอกเบี้ยตามสัญญา × งวดที่ชำระแล้ว (PeriodPay) ÷ งวดทั้งหมด (ContractPeriodTotal) เป็นการเฉลี่ยเท่ากันทุกงวด ไฟล์ไม่มียอดดอกเบี้ยที่รับจริง</li>
+        <li><b>ดอกเบี้ยเสี่ยงไม่ได้รับ</b> = ดอกเบี้ยคงเหลือของสัญญาที่เป็น NPL</li>
+        <li><b>ชำระตามงวด</b> = งวดที่ชำระแล้ว ÷ งวดที่ถึงกำหนด (NL_PeriodInMonth) · <b>ชำระตรงเวลา</b> = สัดส่วนสัญญาสถานะ "01 ยังไม่ถึงกำหนดชำระ"</li>
+        <li><b>ผลตอบแทนหลังหัก NPL</b> = อัตราดอกเบี้ยเฉลี่ย − % NPL เป็นตัวชี้วัดคร่าวๆ ว่ากลุ่มไหนดอกเบี้ยคุ้มความเสี่ยง</li>
+        <li><b>ผลของสัญญาที่ปิดแล้ว</b> ใช้ ContractStatus: ก่อนกำหนด / ปกติ / รีไฟแนนซ์ / ปรับโครงสร้าง (PDR, TDR, เกษตร ฯลฯ) / หลังกำหนด / เสียหาย (ยึด, ไม่คุ้มฟ้อง, ฟ้อง)</li></ul></details>
+    </section>
+    <section class="card maxable" id="pyTblCard" style="margin-top:8px" data-pdf="p-y2">
+      <div class="tools"><div><h3 id="pyT">จัดอันดับกลุ่มลูกค้า</h3><p class="cap" id="pyCap" style="margin:0"></p></div></div>
+      <div class="fgroup" style="margin:0 0 6px"><label class="lab" for="pyDim">จัดกลุ่มตาม</label><select id="pyDim"></select></div>
+      <div class="tscroll" style="max-height:560px"><table id="pyTbl"></table></div>
+      <p class="note" id="pyNote"></p>
+    </section>
+    <div class="grid" data-pdf="p-y3">
+      <div class="card"><h3 id="pyT1">ดอกเบี้ย เทียบ ความเสี่ยง</h3><p class="cap" id="pyC1"></p><div class="chart-box tall"><canvas id="py1" role="img" aria-label="กราฟอัตราดอกเบี้ยเทียบ NPL"></canvas></div><p class="note" id="pyN1"></p></div>
+      <div class="card"><h3 id="pyT2">ผลการชำระของสัญญาที่ปิดแล้ว</h3><p class="cap" id="pyC2"></p><div class="chart-box tall"><canvas id="py2" role="img" aria-label="กราฟผลการปิดสัญญา"></canvas></div><p class="note" id="pyN2"></p></div>
+    </div>
+    <div class="card" style="margin-top:8px" data-pdf="p-y4"><h3 id="pyT3">สถานะการชำระของสัญญาที่ยังไม่ปิด</h3><p class="cap" id="pyC3"></p><div class="chart-box tall"><canvas id="py3" role="img" aria-label="กราฟสถานะการชำระ"></canvas></div></div>
+    </div>
+    <section class="card tablecard maxable" id="pTblCard" style="margin-top:8px">
+      <div class="tools"><div><h3>คุณภาพหนี้รายสาขา</h3><p class="cap" id="pTblCap" style="margin:0"></p></div>
+        <input type="search" id="pQ" placeholder="ค้นหาสาขา / เขต" aria-label="ค้นหาสาขา"></div>
+      <div class="tscroll"><table id="pTbl"></table></div>
+    </section>
+    <div class="card" style="margin-top:8px" data-pdf="p-notes"><h3>คำนิยามและหมายเหตุ</h3><ul class="note" id="pNotes" style="padding-left:18px;margin:6px 0 0"></ul></div>
+  </div>
+  </div>
 </div>
 <div class="zoom hidden" id="zoom" role="dialog" aria-modal="true" aria-label="กราฟขยาย" data-noexport>
   <div class="zoom-card"><div class="zoom-head"><div><h3 id="zTitle"></h3><p class="cap" id="zCap" style="margin:2px 0 0"></p></div><button class="btn" id="zClose" type="button">ปิด ✕</button></div><div class="zoom-box"><canvas id="zCanvas" role="img" aria-label="กราฟขยาย"></canvas></div></div>
+</div>
+<div class="drill hidden" id="drill" role="dialog" aria-modal="true" aria-labelledby="dTitle" data-noexport>
+  <div class="drill-card">
+    <div class="drill-head">
+      <div><h2 id="dTitle"></h2><p class="cap" id="dSub"></p></div>
+      <div class="drill-nav">
+        <button class="btn" id="dPrev" type="button" title="พื้นที่ก่อนหน้าในรายการ">‹ ก่อนหน้า</button>
+        <button class="btn" id="dNext" type="button" title="พื้นที่ถัดไปในรายการ">ถัดไป ›</button>
+        <button class="btn primary" id="dXlsx" type="button">Excel พื้นที่นี้</button>
+        <button class="btn" id="dClose" type="button">ปิด ✕</button>
+      </div>
+    </div>
+    <div class="kpis" id="dKpis"></div>
+    <div class="grid">
+      <div class="card"><h3>ยอดปล่อยรายเดือน เทียบเป้า</h3><p class="cap" id="dC1"></p><div class="drill-box"><canvas id="dch1" role="img" aria-label="กราฟยอดปล่อยรายเดือนของพื้นที่"></canvas></div></div>
+      <div class="card"><h3>NPL เทียบค่าเฉลี่ยภาค</h3><p class="cap" id="dC2"></p><div class="drill-box"><canvas id="dch2" role="img" aria-label="กราฟ NPL ของพื้นที่เทียบค่าเฉลี่ยภาค"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:8px"><h3>ตัวเลขรายเดือน</h3><p class="cap" id="dC3"></p><div class="tscroll" style="max-height:none"><table id="dTbl"></table></div><p class="note" id="dNote"></p></div>
+  </div>
 </div>
 <div class="toast hidden" id="toast" role="status"></div>
 
@@ -287,7 +482,7 @@ function setCalendar(){ MS=MNO.map(i=>MS12[i]); MF=MNO.map(i=>MF12[i]); LAST=MNO
   PRE=[['ทั้งปี',MNO.map((_,i)=>i)],['ล่าสุด',[LAST]],['ไตรมาส 1',q(0,2)],['ไตรมาส 2',q(3,5)],['ไตรมาส 3',q(6,8)],['ไตรมาส 4',q(9,11)]].filter(p=>p[1].length); }
 setCalendar();
 const TYPES = {all:'รวมทุกประเภท', gen:'สินเชื่อทั่วไป (ยกเว้นปุ๋ย)', fert:'สินเชื่อปุ๋ย'};
-const st = {nplRegs:new Set([1]), hmHit:'all', type:'all', months:new Set(), regions:new Set([1,2,3,4]), sortKey:'pAll', sortDir:1, q:''};
+const st = {cmp4:'total', nplRegs:new Set([1]), hmHit:'all', type:'all', months:new Set(), regions:new Set([1,2,3,4]), sortKey:'pAll', sortDir:1, q:''};
 Object.defineProperty(st,'month',{get:()=>Math.max(...st.months)});
 const $ = id => document.getElementById(id);
 
@@ -326,6 +521,10 @@ function nplMonth(){ for(let m=LAST;m>=0;m--) if(st.months.has(m)&&DATA.some(r=>
 function areaStats(_m,t){ // per-area pct over the selected months
   return areaRows().map(r=>({code:r[3],name:r[4],region:r[1],t:tv(r,t),a:av(r,t),p:tv(r,t)>0?av(r,t)/tv(r,t):null,npl:r[9],tg:r[5],ag:r[6],pg:r[5]>0?r[6]/r[5]:null,tf:r[7],af:r[8],pf:r[7]>0?r[8]/r[7]:null})).filter(x=>x.p!=null);
 }
+// text from uploaded files goes into innerHTML: always escape it
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stripHtml = h => new DOMParser().parseFromString(String(h),'text/html').body.textContent||'';
+const prevLabel = f => f>0 && MNO[f]-MNO[f-1]===1 ? 'จากเดือนก่อน' : f>0 ? 'จาก '+MS[f-1] : '';
 function toast(msg,ms=3500){const e=$('toast');e.textContent=msg;e.classList.remove('hidden');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.add('hidden'),ms);}
 
 /* ---------- charts ---------- */
@@ -342,7 +541,7 @@ function openZoom(id,card){
 function closeZoom(){ $('zoom').classList.add('hidden'); if(zoomChart){zoomChart.destroy();zoomChart=null;} }
 const valueLabels = {
   id:'valueLabels',
-  afterDatasetsDraw(chart,_a,opts){
+  afterDraw(chart,_a,opts){
     if(!opts||!opts.fmt) return;
     const {ctx}=chart; ctx.save(); ctx.font='600 11px '+getComputedStyle(document.body).fontFamily; ctx.fillStyle=css('--ink2');
     chart.data.datasets.forEach((ds,i)=>{ if(ds.type==='line'||ds.noLabel) return;
@@ -350,7 +549,7 @@ const valueLabels = {
       meta.data.forEach((el,j)=>{ const v=ds.data[j]; if(v==null) return;
         const txt=opts.fmt(v,i,j);
         if(chart.options.indexAxis==='y'){ const neg=v<0; ctx.textAlign=neg?'right':'left'; ctx.textBaseline='middle'; ctx.fillText(txt,neg?el.x-4:el.x+4,el.y); }
-        else { ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(txt,el.x,el.y-3); }
+        else { ctx.textAlign='center'; ctx.textBaseline='bottom'; if(opts.halo){ ctx.lineWidth=4; ctx.lineJoin='round'; ctx.strokeStyle=css('--surface'); ctx.strokeText(txt,el.x,el.y-3); } if(opts.bold){ ctx.font='700 12px '+getComputedStyle(document.body).fontFamily; ctx.fillStyle=css('--ink'); } ctx.fillText(txt,el.x,el.y-3); }
       });});
     ctx.restore();
   }
@@ -361,8 +560,8 @@ function isDarkBg(){ const h=css('--bg').replace('#',''); if(h.length<6) return 
 let REG_USER=null; try{ const u=JSON.parse(localStorage.getItem('loan-regcolors')||'null'); if(Array.isArray(u)&&u.length===4&&u.every(c=>/^#[0-9a-f]{6}$/i.test(c))) REG_USER=u; }catch(e){}
 const regColors=()=>REG_USER||(isDarkBg()?REG_DARK:REG_LIGHT);
 function theme(){ return {r:regColors(),ink:css('--ink'),ink2:css('--ink2'),grid:css('--grid'),surface:css('--surface'),s:[css('--s1'),css('--s2'),css('--s3'),css('--s4')],target:css('--target'),good:css('--good'),warn:css('--warn'),bad:css('--bad')}; }
-const LINE_LBL={ch19:v=>v.toFixed(1)+'%',ch1:v=>v.toFixed(1),ch2:v=>v.toFixed(0)+'%',ch4:v=>v.toFixed(0)+'%',ch9:v=>v.toFixed(1)+'%',ch13:v=>v.toFixed(0)};
-const LBL_TITLE={ch19:'%',ch1:'ล้านบาท',ch2:'%',ch4:'%',ch9:'%',ch13:'ล้านบาท'};
+const LINE_LBL={pv1:v=>v.toFixed(1)+'%',ch19:v=>v.toFixed(1)+'%',ch1:v=>v.toFixed(1),ch2:v=>v.toFixed(0)+'%',ch4:v=>v.toFixed(0)+'%',ch9:v=>v.toFixed(1)+'%',ch13:v=>v.toFixed(0)};
+const LBL_TITLE={pv1:'ตัวเลข',ch19:'%',ch1:'ล้านบาท',ch2:'%',ch4:'%',ch9:'%',ch13:'ล้านบาท'};
 st.lbl=new Set(); try{ JSON.parse(localStorage.getItem('loan-lbl')||'[]').forEach(x=>st.lbl.add(x)); }catch(e){}
 const pointLabels={id:'pointLabels',afterDatasetsDraw(chart,_a,o){
   if(!o||!o.show||!o.fmt) return; const {ctx,chartArea:ca}=chart; ctx.save();
@@ -448,12 +647,21 @@ function renderCharts(){
     {type:'line',label:'เป้ารวม',data:al.map(x=>x.t/1e6),borderColor:th.target,borderDash:[6,4],borderWidth:2,pointRadius:3,pointBackgroundColor:th.target,tension:.2}]},
     options:{interaction:{mode:'index',intersect:false},plugins:{legend:legend(th),tooltip:tipBase(th,{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})} ล้านบาท`}})},scales:{x:Object.assign(axisBase(th),{stacked:true}),y:Object.assign(axisBase(th),{stacked:true,beginAtZero:true,title:{display:true,text:'ล้านบาท',color:th.ink2}})}}});
 
-  /* 4 general vs fert pct */
-  mk('ch4',{type:'line',data:{labels:MS,datasets:[
-    {label:'ทั่วไป (ยกเว้นปุ๋ย)',data:g.map(x=>x.p==null?null:x.p*100),borderColor:th.s[0],backgroundColor:th.s[0],borderWidth:3,pointRadius:4,pointBorderColor:th.surface,pointBorderWidth:1.5,tension:.25},
-    {label:'ปุ๋ย',data:fe.map(x=>x.p==null?null:x.p*100),borderColor:th.s[2],backgroundColor:th.s[2],borderWidth:3,pointRadius:4,pointBorderColor:th.surface,pointBorderWidth:1.5,tension:.25},
-    {label:'เป้า 100%',data:MS.map(()=>100),borderColor:th.target,borderDash:[6,4],borderWidth:1.5,pointRadius:0}]},
-    options:{interaction:{mode:'index',intersect:false},plugins:{legend:legend(th),tooltip:tipBase(th,{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`}})},scales:{x:axisBase(th),y:Object.assign(axisBase(th),{beginAtZero:true,ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+  /* 4 general vs fert pct (with per-region compare) */
+  { const mode=st.cmp4||'total', regs4=[1,2,3,4].filter(r=>st.regions.has(r)), pct=s=>s.map(x=>x.p==null?null:+(x.p*100).toFixed(1));
+    [...$('seg4').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===mode));
+    const tgt={label:'เป้า 100%',data:MS.map(()=>100),borderColor:th.target,borderDash:[6,4],borderWidth:1.5,pointRadius:0};
+    const line=(label,data,color,ps,dash,w)=>({label,data,borderColor:color,backgroundColor:color,borderWidth:w||2.5,borderDash:dash||[],pointStyle:ps||'circle',pointRadius:4,pointBorderColor:th.surface,pointBorderWidth:1.5,tension:.25});
+    let ds, cap;
+    if(mode==='total'){ ds=[line('ทั่วไป (ยกเว้นปุ๋ย)',pct(g),th.s[0],'circle',[],3),line('ปุ๋ย',pct(fe),th.s[2],'circle',[],3),tgt]; cap=`${regLabel()} · ติดตามว่าประเภทใดฉุดผลรวม`; }
+    else if(mode==='both'){ ds=[]; regs4.forEach(r=>{ ds.push(line(`ภาค ${r} ทั่วไป`,pct(monthSeries('gen',r)),th.r[r-1],RPS[r-1],[],2.5)); ds.push(line(`ภาค ${r} ปุ๋ย`,pct(monthSeries('fert',r)),th.r[r-1],RPS[r-1],[5,4],2)); }); ds.push(tgt);
+      cap='สีตามภาค · เส้นทึบ = สินเชื่อทั่วไป · เส้นประ = สินเชื่อปุ๋ย · กดชื่อในคำอธิบายเพื่อซ่อน/แสดงเส้น'; }
+    else { const ty=mode; ds=regs4.map(r=>line(`ภาค ${r}`,pct(monthSeries(ty,r)),th.r[r-1],RPS[r-1],[],2.5)); ds.push(Object.assign(line('รวมภาคที่เลือก',pct(ty==='gen'?g:fe),th.ink,'line',[2,3],2),{pointRadius:0})); ds.push(tgt);
+      cap=`${TYPES[ty]} · % ทำได้ แยกภาค · เส้นจุด = รวมภาคที่เลือก`; }
+    $('c4').textContent=cap;
+    $('t4').textContent=mode==='total'?'สินเชื่อทั่วไป เทียบ สินเชื่อปุ๋ย (% ทำได้)':mode==='both'?'สินเชื่อทั่วไป เทียบ ปุ๋ย · เทียบรายภาค':`${TYPES[mode]} · เทียบรายภาค`;
+    mk('ch4',{type:'line',data:{labels:MS,datasets:ds},options:{interaction:{mode:'index',intersect:false},plugins:{legend:legend(th),tooltip:tipBase(th,{filter:i=>i.dataset.label!=='เป้า 100%',itemSort:(a,b)=>(b.parsed.y??-1)-(a.parsed.y??-1),callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`}})},scales:{x:axisBase(th),y:Object.assign(axisBase(th),{beginAtZero:true,ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+  }
 
   /* 5 region target vs actual at focus month */
   const regs=[1,2,3,4].filter(r=>st.regions.has(r)).map(r=>({r,...agg(selRows(r),t)}));
@@ -490,13 +698,13 @@ function renderCharts(){
   const top=sorted.slice(0,10), bot=sorted.slice(-10).reverse();
   $('t7').textContent=`10 พื้นที่ผลงานสูงสุด · ${mLabel()}`; $('c7').textContent=`${TYPES[t]} · ${regLabel()} · % ทำได้ตามเป้า${t==='all'?' · แยกทั่วไป/ปุ๋ย เรียงตามผลรวม':''}`;
   $('t8').textContent=`10 พื้นที่ผลงานต่ำสุด · ${mLabel()}`; $('c8').textContent=`${TYPES[t]} · ${regLabel()} · % ทำได้ตามเป้า${t==='all'?' · แยกทั่วไป/ปุ๋ย เรียงตามผลรวม':''}`;
-  const rkSplit=(id,list)=>mk(id,{type:'bar',data:{labels:list.map(x=>`${x.name} (ภ.${x.region}) · รวม ${(x.p*100).toFixed(0)}%`),datasets:[
+  const rkSplit=(id,list)=>mk(id,drillable({type:'bar',data:{labels:list.map(x=>`${x.name} (ภ.${x.region}) · รวม ${(x.p*100).toFixed(0)}%`),datasets:[
       {label:'ทั่วไป (ยกเว้นปุ๋ย)',data:list.map(x=>x.pg==null?null:x.pg*100),backgroundColor:th.s[0],borderRadius:3,barThickness:9},
       {label:'ปุ๋ย',data:list.map(x=>x.pf==null?null:x.pf*100),backgroundColor:th.s[2],borderRadius:3,barThickness:9}]},
-    options:{indexAxis:'y',plugins:{legend:legend(th),valueLabels:{fmt:v=>v.toFixed(0)+'%'},tooltip:tipBase(th,{callbacks:{title:i=>list[i[0].dataIndex].code+' '+list[i[0].dataIndex].name,label:c=>{const x=list[c.dataIndex];const g=c.datasetIndex===0;const p=g?x.pg:x.pf;return p==null?`${c.dataset.label}: ไม่มีเป้า`:`${c.dataset.label}: ${(p*100).toFixed(1)}% (${N(g?x.ag:x.af)} / ${N(g?x.tg:x.tf)} บาท)`;},afterBody:i=>`รวม ${(list[i[0].dataIndex].p*100).toFixed(1)}%`}})},scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'18%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:30}}}});
+    options:{indexAxis:'y',plugins:{legend:legend(th),valueLabels:{fmt:v=>v.toFixed(0)+'%'},tooltip:tipBase(th,{callbacks:{title:i=>list[i[0].dataIndex].code+' '+list[i[0].dataIndex].name,label:c=>{const x=list[c.dataIndex];const g=c.datasetIndex===0;const p=g?x.pg:x.pf;return p==null?`${c.dataset.label}: ไม่มีเป้า`:`${c.dataset.label}: ${(p*100).toFixed(1)}% (${N(g?x.ag:x.af)} / ${N(g?x.tg:x.tf)} บาท)`;},afterBody:i=>`รวม ${(list[i[0].dataIndex].p*100).toFixed(1)}%`}})},scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'18%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:30}}}},(d,i)=>list[i].code));
   const rk=(id,list,color)=>t==='all'?rkSplit(id,list):rk1(id,list,color);
-  const rk1=(id,list,color)=>mk(id,{type:'bar',data:{labels:list.map(x=>`${x.name} (ภ.${x.region})`),datasets:[{data:list.map(x=>x.p*100),backgroundColor:color,borderRadius:4,barThickness:16}]},
-    options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:v=>v.toFixed(0)+'%'},tooltip:tipBase(th,{callbacks:{title:i=>list[i[0].dataIndex].code+' '+list[i[0].dataIndex].name,label:c=>{const x=list[c.dataIndex];return [`ทำได้ ${(x.p*100).toFixed(1)}% ของเป้า`,`${N(x.a)} / ${N(x.t)} บาท`];}}})},scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'15%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:28}}}});
+  const rk1=(id,list,color)=>mk(id,drillable({type:'bar',data:{labels:list.map(x=>`${x.name} (ภ.${x.region})`),datasets:[{data:list.map(x=>x.p*100),backgroundColor:color,borderRadius:4,barThickness:16}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:v=>v.toFixed(0)+'%'},tooltip:tipBase(th,{callbacks:{title:i=>list[i[0].dataIndex].code+' '+list[i[0].dataIndex].name,label:c=>{const x=list[c.dataIndex];return [`ทำได้ ${(x.p*100).toFixed(1)}% ของเป้า`,`${N(x.a)} / ${N(x.t)} บาท`];}}})},scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'15%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:28}}}},(d,i)=>list[i].code));
   rk('ch7',top,th.good); rk('ch8',bot,th.bad);
 
   /* 9 NPL by region */
@@ -511,8 +719,8 @@ function renderCharts(){
   else{
     const nr=nplRows(nmo).sort((a,b)=>b[9]-a[9]).slice(0,10);
     $('t10').textContent=`10 พื้นที่ NPL สูงสุด · ${MF[nmo]}`; $('c10').textContent=`${regLabel()} · สีแท่งตามภาค · เกิน 10% ถือว่าเฝ้าระวัง`;
-    mk('ch10',{type:'bar',data:{labels:nr.map(r=>`${r[4]} (ภ.${r[1]})`),datasets:[{data:nr.map(r=>r[9]*100),backgroundColor:nr.map(r=>th.r[r[1]-1]),borderRadius:4,barThickness:16}]},
-      options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:v=>v.toFixed(1)+'%'},tooltip:tipBase(th,{callbacks:{label:c=>`NPL ${c.parsed.x.toFixed(2)}%`}})},scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'15%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:36}}}});
+    mk('ch10',drillable({type:'bar',data:{labels:nr.map(r=>`${r[4]} (ภ.${r[1]})`),datasets:[{data:nr.map(r=>r[9]*100),backgroundColor:nr.map(r=>th.r[r[1]-1]),borderRadius:4,barThickness:16}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:v=>v.toFixed(1)+'%'},tooltip:tipBase(th,{callbacks:{label:c=>`NPL ${c.parsed.x.toFixed(2)}%`}})},scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'15%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:36}}}},(d,i)=>nr[i][3]));
   }
 }
 const _ms0 = {}; function ms0(t){ return monthSeries(t,0); }
@@ -534,7 +742,7 @@ function renderKpis(){
   const v=computeView(), f=st.month;
   const tile=(lab,val,sub,p)=>`<div class="card kpi"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div>${p!=null?`<div class="bar-mini" aria-hidden="true"><i style="width:${Math.min(100,p*100).toFixed(0)}%"></i></div>`:''}</div>`;
   const pill=(p)=>`<span class="pill ${cls(p)||'neutral'}">${P(p)}</span>`;
-  const mom=v.mom==null?'':`<span>${v.mom>=0?'▲':'▼'} ${Math.abs(v.mom*100).toFixed(1)}% จากเดือนก่อน</span>`;
+  const mom=v.mom==null?'':`<span>${v.mom>=0?'▲':'▼'} ${Math.abs(v.mom*100).toFixed(1)}% ${prevLabel(f)}</span>`;
   const ge=v.as.filter(x=>x.p>=1).length;
   $('kpis').innerHTML=
     tile(`ยอดปล่อย ${mLabel()} (${regLabel()})`,`${M(v.all.a)} <small>ล้านบาท</small>`,`${pill(v.all.p)} <span>เป้า ${M(v.all.t)}</span> ${mom}`,v.all.p)+
@@ -548,29 +756,29 @@ function renderKpis(){
 function insights(){
   const v=computeView(), f=st.month, out=[];
   const best=[...v.regs].filter(x=>x.p!=null).sort((a,b)=>b.p-a.p), n=best.length;
-  out.push(`<b>${mLabel()}</b>${st.months.size>1?' (รวมเดือนที่เลือก)':''} ปล่อยสินเชื่อรวมได้ <b>${M(v.all.a)} ล้านบาท</b> คิดเป็น <b>${P(v.all.p)}</b> ของเป้า ${M(v.all.t)} ล้านบาท`+(v.mom!=null?` (${v.mom>=0?'เพิ่มขึ้น':'ลดลง'} ${Math.abs(v.mom*100).toFixed(1)}% จากเดือนก่อน)`:''));
+  out.push(`<b>${mLabel()}</b>${st.months.size>1?' (รวมเดือนที่เลือก)':''} ปล่อยสินเชื่อรวมได้ <b>${M(v.all.a)} ล้านบาท</b> คิดเป็น <b>${P(v.all.p)}</b> ของเป้า ${M(v.all.t)} ล้านบาท`+(v.mom!=null?` (${v.mom>=0?'เพิ่มขึ้น':'ลดลง'} ${Math.abs(v.mom*100).toFixed(1)}% ${prevLabel(f)})`:''));
   out.push(`ผลสะสม ${MS[0]}–${MS[f]} ได้ <b>${M(v.ytd.a)} ล้านบาท</b> หรือ <b>${P(v.ytd.p)}</b> ของเป้าสะสม`);
   if(n>=2) out.push(`ระดับภาค: <b>ภาค ${best[0].r}</b> สูงสุด (${P(best[0].p)}) และ <b>ภาค ${best[n-1].r}</b> ต่ำสุด (${P(best[n-1].p)}) ห่างกัน ${((best[0].p-best[n-1].p)*100).toFixed(1)} จุด`);
   if(v.gen.p!=null&&v.fert.p!=null){ const d=(v.fert.p-v.gen.p)*100; out.push(`สินเชื่อปุ๋ยทำได้ <b>${P(v.fert.p)}</b> ${d<0?'ต่ำกว่า':'สูงกว่า'}สินเชื่อทั่วไป (${P(v.gen.p)}) อยู่ ${Math.abs(d).toFixed(1)} จุด${d<-15?' ควรเร่งติดตามสินเชื่อปุ๋ย':''}`); }
   const low=v.as.filter(x=>x.p<.5), hi=v.as.filter(x=>x.p>=1);
   out.push(`พื้นที่ถึงเป้า <b>${hi.length}</b> จาก ${v.as.length} แห่ง · ต่ำกว่า 50% ของเป้า <b>${low.length}</b> แห่ง`);
   const bot=[...v.as].sort((a,b)=>a.p-b.p).slice(0,3);
-  if(bot.length) out.push(`พื้นที่ที่ควรติดตามเป็นพิเศษ: ${bot.map(x=>`<b>${x.name}</b> (${P(x.p,0)})`).join(', ')}`);
-  const ser=monthSeries('all').slice(0,f+1).filter(x=>x.p!=null);
-  if(ser.length>1){ let bi=0; ser.forEach((x,i)=>{if(x.p>ser[bi].p)bi=i;}); out.push(`เดือนที่ % ทำได้สูงสุดในช่วง ${MS[0]}–${MS[f]} คือ <b>${MF[bi]}</b> (${P(ser[bi].p)})`); }
+  if(bot.length) out.push(`พื้นที่ที่ควรติดตามเป็นพิเศษ: ${bot.map(x=>`<b>${esc(x.name)}</b> (${P(x.p,0)})`).join(', ')}`);
+  const ser=monthSeries('all').slice(0,f+1).map((x,m)=>({...x,m})).filter(x=>x.p!=null);
+  if(ser.length>1){ let bi=0; ser.forEach((x,i)=>{if(x.p>ser[bi].p)bi=i;}); out.push(`เดือนที่ % ทำได้สูงสุดในช่วง ${MS[0]}–${MS[f]} คือ <b>${MF[ser[bi].m]}</b> (${P(ser[bi].p)})`); }
   if(v.nmo!=null){ const hv=v.nr.filter(r=>r[9]>=.1).length; const wr=[1,2,3,4].map(r=>({r,a:avg(nplRows(v.nmo,r).map(x=>x[9]))})).filter(x=>x.a!=null).sort((a,b)=>b.a-a.a)[0];
     out.push(`NPL (${MS[v.nmo]}) เฉลี่ย <b>${P(v.nplAvg,2)}</b> · ${hv} พื้นที่สูงกว่า 10%${wr?` · ภาคที่สูงสุดคือ <b>ภาค ${wr.r}</b> (${P(wr.a,2)})`:''}`); }
   { const A=analysis(), pc=A.pace;
-    if(A.gaps.length){ const s10=A.gaps.slice(0,10).reduce((s,x)=>s+x.gap,0); out.push(`ยอดขาดเป้ารวม <b>${M(A.gTot)} ล้านบาท</b> กระจุกตัว: 10 พื้นที่แรกคิดเป็น <b>${(s10/A.gTot*100).toFixed(0)}%</b> (เช่น ${A.gaps.slice(0,3).map(x=>x.name).join(', ')}) แก้กลุ่มนี้ได้ผลมากที่สุด`); }
+    if(A.gaps.length){ const s10=A.gaps.slice(0,10).reduce((s,x)=>s+x.gap,0); out.push(`ยอดขาดเป้ารวม <b>${M(A.gTot)} ล้านบาท</b> กระจุกตัว: 10 พื้นที่แรกคิดเป็น <b>${(s10/A.gTot*100).toFixed(0)}%</b> (เช่น ${A.gaps.slice(0,3).map(x=>esc(x.name)).join(', ')}) แก้กลุ่มนี้ได้ผลมากที่สุด`); }
     if(pc.remaining>0) out.push(`ต้องปล่อยเฉลี่ย <b>${M(pc.need)} ล้านบาท/เดือน</b> ในอีก ${pc.remaining} เดือนเพื่อถึงเป้าทั้งปี (ประมาณ ${M(pc.estAnnualT)} ล้านบาท) เทียบกับอัตราปัจจุบัน ${M(pc.runA)} ล้านบาท/เดือน · ถ้าอัตราเท่าเดิมจะจบปีที่ <b>${P(pc.estAnnualT?pc.projA/pc.estAnnualT:null)}</b> ของเป้า`);
-    const risk=A.pts.filter(x=>x.q==='ต่ำกว่าเป้า · NPL สูง'); if(A.pts.length) out.push(`พื้นที่กลุ่มเสี่ยง (ต่ำกว่าเป้าและ NPL ≥ 10%) <b>${risk.length}</b> แห่ง${risk.length?': '+risk.sort((a,b)=>b.npl-a.npl).slice(0,4).map(x=>x.name).join(', '):''}`);
+    const risk=A.pts.filter(x=>x.q==='ต่ำกว่าเป้า · NPL สูง'); if(A.pts.length) out.push(`พื้นที่กลุ่มเสี่ยง (ต่ำกว่าเป้าและ NPL ≥ 10%) <b>${risk.length}</b> แห่ง${risk.length?': '+risk.sort((a,b)=>b.npl-a.npl).slice(0,4).map(x=>esc(x.name)).join(', '):''}`);
     const B=analysis2(); const ofo=B.gf.filter(x=>x.q5==='อ่อนเฉพาะปุ๋ย');
-    if(B.gf.length) out.push(`พื้นที่ที่สินเชื่อทั่วไปถึงเป้าแต่ปุ๋ยไม่ถึง <b>${ofo.length}</b> แห่ง จาก ${B.gf.length} แห่ง (เช่น ${ofo.sort((a,b)=>a.pf-b.pf).slice(0,3).map(x=>x.name).join(', ')}) ชี้ว่าปัญหาอยู่ที่สินเชื่อปุ๋ยโดยเฉพาะ`);
-    if(B.mom&&B.mom.same&&B.mom.areas.length){ const u=B.mom.areas[0], d=B.mom.areas[B.mom.areas.length-1]; out.push(`เทียบ ${MS[B.mom.m0]}: พื้นที่ดีขึ้น ${B.mom.up} / แย่ลง ${B.mom.down} แห่ง · ดีขึ้นมากสุด <b>${u.name}</b> (+${(u.d*100).toFixed(0)} จุด) · แย่ลงมากสุด <b>${d.name}</b> (${(d.d*100).toFixed(0)} จุด)`); }
-    const s3=A.rows.filter(r=>r.streak>=3); if(s3.length) out.push(`พื้นที่ต่ำกว่า 80% ติดต่อกัน 3 เดือนขึ้นไป <b>${s3.length}</b> แห่ง เช่น ${s3.slice(0,4).map(x=>x.name).join(', ')} ควรทบทวนเป้าหรือแผนงาน`);
+    if(B.gf.length) out.push(`พื้นที่ที่สินเชื่อทั่วไปถึงเป้าแต่ปุ๋ยไม่ถึง <b>${ofo.length}</b> แห่ง จาก ${B.gf.length} แห่ง`+(ofo.length?` (เช่น ${ofo.sort((a,b)=>a.pf-b.pf).slice(0,3).map(x=>esc(x.name)).join(', ')}) ชี้ว่าปัญหาอยู่ที่สินเชื่อปุ๋ยโดยเฉพาะ`:''));
+    if(B.mom&&B.mom.same&&B.mom.areas.length){ const u=B.mom.areas[0], d=B.mom.areas[B.mom.areas.length-1]; out.push(`เทียบ ${MS[B.mom.m0]}: พื้นที่ดีขึ้น ${B.mom.up} / แย่ลง ${B.mom.down} แห่ง · ดีขึ้นมากสุด <b>${esc(u.name)}</b> (+${(u.d*100).toFixed(0)} จุด) · แย่ลงมากสุด <b>${esc(d.name)}</b> (${(d.d*100).toFixed(0)} จุด)`); }
+    const s3=A.rows.filter(r=>r.streak>=3); if(s3.length) out.push(`พื้นที่ต่ำกว่า 80% ติดต่อกัน 3 เดือนขึ้นไป <b>${s3.length}</b> แห่ง เช่น ${s3.slice(0,4).map(x=>esc(x.name)).join(', ')} ควรทบทวนเป้าหรือแผนงาน`);
   }
   $('insightList').innerHTML=out.map(x=>`<li>${x}</li>`).join('');
-  return out.map(x=>x.replace(/<[^>]+>/g,''));
+  return out.map(stripHtml);
 }
 function renderNotes(){
   const cnt=MS.map((_,i)=>new Set(DATA.filter(r=>r[0]===i).map(r=>r[3])).size);
@@ -600,19 +808,21 @@ function renderTable(){
   const k=st.sortKey, d=st.sortDir;
   rows.sort((a,b)=>{const x=a[k],y=b[k]; if(x==null&&y==null)return 0; if(x==null)return 1; if(y==null)return -1; return (typeof x==='string'?x.localeCompare(y):x-y)*d;});
   $('tableTitle').textContent=`รายละเอียดรายพื้นที่ · ${mLabel()}`;
-  $('tableCap').textContent=`${regLabel()} · ${rows.length} พื้นที่ · หน่วย: บาท · คลิกหัวคอลัมน์เพื่อเรียง`;
+  $('tableCap').textContent=`${regLabel()} · ${rows.length} พื้นที่ · หน่วย: บาท · คลิกหัวคอลัมน์เพื่อเรียง · คลิกแถวเพื่อดูรายละเอียดพื้นที่`;
   const th='<thead><tr><th class="grp" colspan="3"></th><th class="grp" colspan="3">สินเชื่อทั่วไป (ยกเว้นปุ๋ย)</th><th class="grp" colspan="3">สินเชื่อปุ๋ย</th><th class="grp" colspan="3">รวม</th><th class="grp"></th></tr><tr>'+COLS.map(c=>`<th class="sortable" tabindex="0" data-k="${c[0]}" aria-sort="${c[0]===k?(d>0?'ascending':'descending'):'none'}">${c[1]}${c[0]===k?(d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead>';
-  const body=rows.map(r=>'<tr>'+COLS.map(c=>{const v=c[2](r);
+  const body=rows.map(r=>`<tr class="drow" tabindex="0" data-code="${esc(r.code)}" title="คลิกเพื่อดูรายละเอียดพื้นที่">`+COLS.map(c=>{const v=c[2](r);
     if(c[0][0]==='p') return `<td class="pct ${cls(v)}">${P(v)}</td>`;
     if(c[0]==='npl') return `<td>${v==null?'–':P(v,2)}</td>`;
     if(typeof v==='number'&&c[0]!=='region') return `<td>${N(v)}</td>`;
-    return `<td>${c[0]==='region'?'ภาค '+v:v}</td>`;}).join('')+'</tr>').join('');
+    return `<td>${c[0]==='region'?'ภาค '+v:esc(v)}</td>`;}).join('')+'</tr>').join('');
   $('tbl').innerHTML=th+'<tbody>'+body+'</tbody>';
 }
 
 /* ---------- render all ---------- */
 function renderAll(){ renderKpis(); insights(); renderCharts(); renderTable();
-  const n=$('selNote'); if(mixedStructure()){ n.textContent='เลือกเดือนคาบเกี่ยวโครงสร้างสาขาเก่า (ม.ค.–มี.ค.) และใหม่ (เม.ย. เป็นต้นไป): การจัดอันดับและตารางรายพื้นที่จะใช้เฉพาะเดือนตั้งแต่ เม.ย. เป็นต้นไป ส่วนระดับภาคและภาพรวมใช้ทุกเดือนที่เลือก'; n.classList.remove('hidden'); } else n.classList.add('hidden'); }
+  const n=$('selNote'); if(mixedStructure()){ const sid=STRUCT[st.month], sel=[...st.months].sort((a,b)=>a-b);
+    const used=sel.filter(m=>STRUCT[m]===sid).map(m=>MS[m]).join(', '), other=sel.filter(m=>STRUCT[m]!==sid).map(m=>MS[m]).join(', ');
+    n.textContent=`เลือกเดือนที่โครงสร้างพื้นที่ต่างกัน (${other} กับ ${used}): การจัดอันดับและตารางรายพื้นที่ใช้เฉพาะ ${used} ส่วนระดับภาคและภาพรวมใช้ทุกเดือนที่เลือก`; n.classList.remove('hidden'); } else n.classList.add('hidden'); }
 
 /* ---------- exports ---------- */
 async function saveFile(name,data){
@@ -690,6 +900,9 @@ function exportXlsx(){
       if(hdr&&hdr.length) addSheet('NPL รายกลุ่ม',S8,[9,10,24,...hdr.map(()=>10)],hdr.map((_,i)=>3+i)); }
     addSheet('Heatmap รายพื้นที่',S4,[11,26,9,...AN.hm.map(()=>9),14,12,16],AN.hm.map((_,i)=>3+i));
   }
+  { const D=cmpData(), S9=[['ประเภท',...D.rows.map(x=>'ภาค '+x.r),D.mode==='pct'?'ภาพรวม':'เฉลี่ยต่อภาค']];
+    D.types.forEach((ty,k)=>S9.push([D.names[ty],...D.rows.map(x=>x.v[k]==null?'':(D.mode==='pct'||D.mode==='share'?x.v[k]/100:x.v[k]*1e6)),D.totals[k]==null?'':(D.mode==='pct'||D.mode==='share'?D.totals[k]/100:D.totals[k]*1e6)]));
+    const pc=D.mode==='pct'||D.mode==='share'; addSheet('เทียบภาคตามประเภท',S9,[22,...D.rows.map(()=>14),14],pc?D.rows.map((_,i)=>i+1).concat([D.rows.length+1]):[],pc?[]:D.rows.map((_,i)=>i+1).concat([D.rows.length+1])); }
   // notes
   const ins=insights();
   const NT=[['ข้อสังเกต / หมายเหตุ'],...ins.map(x=>[x]),[''],...[...document.querySelectorAll('#notes li')].map(li=>[li.textContent])];
@@ -748,6 +961,19 @@ async function exportPptx(){
   s=pptx.addSlide(); head(s,'สินเชื่อทั่วไป เทียบ สินเชื่อปุ๋ย (% ทำได้)',`${regLabel()}`);
   s.addChart(pptx.charts.LINE,[{name:'ทั่วไป (ยกเว้นปุ๋ย)',labels:MS,values:g.map(x=>x.p==null?null:+(x.p*100).toFixed(1))},{name:'ปุ๋ย',labels:MS,values:fe.map(x=>x.p==null?null:+(x.p*100).toFixed(1))}],
     {x:0.5,y:1.4,w:12.3,h:4.8,...axisOpt,chartColors:[BLUE,AQ],lineSize:3,lineDataSymbolSize:8,...pv('ch4','0"%"'),valAxisLabelFormatCode:'0"%"'});
+  { const rg=[1,2,3,4].filter(r=>st.regions.has(r)), rcol=rg.map(r=>RC[r-1]);
+    s=pptx.addSlide(); head(s,'% ทำได้ เทียบรายภาค: สินเชื่อทั่วไป และ สินเชื่อปุ๋ย',`${MS[0]} – ${MS[LAST]} · ซ้าย: ทั่วไป (ยกเว้นปุ๋ย) · ขวา: ปุ๋ย`);
+    const mkS=ty=>rg.map(r=>({name:'ภาค '+r,labels:MS,values:monthSeries(ty,r).map(x=>x.p==null?null:+(x.p*100).toFixed(1))}));
+    s.addChart(pptx.charts.LINE,mkS('gen'),{x:0.4,y:1.4,w:6.2,h:4.8,...axisOpt,chartColors:rcol,lineSize:2.5,lineDataSymbolSize:6,valAxisLabelFormatCode:'0"%"',...pv('ch4','0"%"'),showTitle:true,title:'สินเชื่อทั่วไป (ยกเว้นปุ๋ย)',titleFontFace:FONT,titleFontSize:13});
+    s.addChart(pptx.charts.LINE,mkS('fert'),{x:6.8,y:1.4,w:6.2,h:4.8,...axisOpt,chartColors:rcol,lineSize:2.5,lineDataSymbolSize:6,valAxisLabelFormatCode:'0"%"',...pv('ch4','0"%"'),showTitle:true,title:'สินเชื่อปุ๋ย',titleFontFace:FONT,titleFontSize:13});
+    const lastG=rg.map(r=>({r,g:agg(rowsOf(LAST,r),'gen').p,f:agg(rowsOf(LAST,r),'fert').p}));
+    take(s,`${MS[LAST]}: `+lastG.map(x=>`ภาค ${x.r} ทั่วไป ${P(x.g,0)} / ปุ๋ย ${P(x.f,0)}`).join(' · ')); }
+  { const D=cmpData(), nm={pct:'% ทำได้ตามเป้า',act:'ยอดทำได้ (ล้านบาท)',tgt:'เป้าหมาย (ล้านบาท)',gap:'ยอดขาดเป้า (ล้านบาท)',share:'สัดส่วนยอดทำได้ของภาค (%)'}[D.mode];
+    s=pptx.addSlide(); head(s,'เปรียบเทียบภาค แยกตามประเภทสินเชื่อ',`${nm} · ${mLabel()} · ${regLabel()}`);
+    const cats=D.types.map((ty,k)=>D.names[ty]+(D.mode==='pct'?` (รวม ${D.sums[k]==null?'–':D.sums[k].toFixed(1)+'%'})`:''));
+    const fc=D.mode==='pct'||D.mode==='share'?'0.0"%"':'#,##0.0';
+    s.addChart(pptx.charts.BAR,D.rows.map(x=>({name:'ภาค '+x.r,labels:cats,values:x.v.map(v=>v==null?0:+v.toFixed(2))})),{x:0.5,y:1.4,w:12.3,h:4.8,...axisOpt,barDir:'col',barGrouping:'clustered',chartColors:D.rows.map(x=>RC[x.r-1]),showValue:$('cmpLbl').checked,dataLabelFormatCode:fc,dataLabelFontSize:11,dataLabelPosition:'outEnd',valAxisLabelFormatCode:fc,barGapWidthPct:60});
+    take(s,$('n21').textContent||''); }
   // 7 region at focus
   const regs=[1,2,3,4].filter(r=>st.regions.has(r)).map(r=>({r,...agg(selRows(r),t)}));
   s=pptx.addSlide(); head(s,`เป้า เทียบ ทำได้ รายภาค · ${mLabel()}`,t==='all'?'% ทำได้ แยกสินเชื่อทั่วไป / ปุ๋ย / รวม':`${TYPES[t]} · ล้านบาท`);
@@ -858,22 +1084,31 @@ async function exportPptx(){
   return saveFile(stamp()+'.pptx',blob);
 }
 
-async function exportPdf(){
+// capture blocks into an A4 landscape PDF; blocks taller than a page are split across pages (no squashing)
+async function blocksToPdf(selector){
   const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-  const PW=297,PH=210,MG=8,W=PW-2*MG; let y=MG;
+  const PW=297,PH=210,MG=8,W=PW-2*MG,PAGE=PH-2*MG; let y=MG;
   const bg=css('--bg');
   document.body.classList.add('capturing');
-  const blocks=[...document.querySelectorAll('[data-pdf]')];
-  for(const el of blocks){
-    const cv=await html2canvas(el,{scale:1.6,backgroundColor:bg,useCORS:true,logging:false,ignoreElements:n=>n.hasAttribute&&n.hasAttribute('data-noexport')});
-    const h=cv.height*W/cv.width;
-    if(y+h>PH-MG && y>MG){ doc.addPage(); y=MG; }
-    const img=cv.toDataURL('image/jpeg',0.92);
-    doc.addImage(img,'JPEG',MG,y,W,Math.min(h,PH-2*MG)); y+=h+4;
-  }
-  document.body.classList.remove('capturing');
-  return saveFile(stamp()+'.pdf',doc.output('blob'));
+  try{
+    for(const el of document.querySelectorAll(selector)){
+      const cv=await html2canvas(el,{scale:1.6,backgroundColor:bg,useCORS:true,logging:false,ignoreElements:n=>n.hasAttribute&&n.hasAttribute('data-noexport')});
+      if(!cv.width||!cv.height) continue;
+      const h=cv.height*W/cv.width;
+      if(h<=PAGE){ if(y+h>PH-MG&&y>MG){ doc.addPage(); y=MG; } doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',MG,y,W,h); y+=h+4; continue; }
+      if(y>MG){ doc.addPage(); y=MG; }
+      const pxPerPage=Math.floor(cv.width*PAGE/W);
+      for(let sy=0;sy<cv.height;sy+=pxPerPage){
+        const sh=Math.min(pxPerPage,cv.height-sy), part=document.createElement('canvas'); part.width=cv.width; part.height=sh;
+        part.getContext('2d').drawImage(cv,0,sy,cv.width,sh,0,0,cv.width,sh);
+        if(sy>0){ doc.addPage(); y=MG; }
+        const ph=sh*W/cv.width; doc.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',MG,y,W,ph); y+=ph+4;
+      }
+    }
+  } finally { document.body.classList.remove('capturing'); }
+  return doc.output('blob');
 }
+async function exportPdf(){ return saveFile(stamp()+'.pdf',await blocksToPdf('[data-pdf="head"], #tabLoan [data-pdf]')); }
 
 /* ---------- wiring ---------- */
 
@@ -923,17 +1158,17 @@ function renderAnalysis(){
   /* 11 scatter */
   $('c11').textContent=`${TYPES[t]} · ${regLabel()} · แกนนอน = % ทำได้ (${mLabel()}) · แกนตั้ง = NPL ${A.nplSrc||''} · เส้นประ = เป้า 100% และ NPL 10%`;
   const regs=[1,2,3,4].filter(r=>st.regions.has(r));
-  mk('ch11',{type:'scatter',data:{datasets:regs.map(r=>({label:'ภาค '+r,pointStyle:RPS[r-1],data:A.pts.filter(x=>x.region===r).map(x=>({x:+(x.p*100).toFixed(1),y:+(x.npl*100).toFixed(2),n:x.name,c:x.code})),backgroundColor:hexA(th.r[r-1],.8),borderColor:th.surface,borderWidth:1.5,pointRadius:6,pointHoverRadius:8}))},
+  mk('ch11',drillable({type:'scatter',data:{datasets:regs.map(r=>({label:'ภาค '+r,pointStyle:RPS[r-1],data:A.pts.filter(x=>x.region===r).map(x=>({x:+(x.p*100).toFixed(1),y:+(x.npl*100).toFixed(2),n:x.name,c:x.code})),backgroundColor:hexA(th.r[r-1],.8),borderColor:th.surface,borderWidth:1.5,pointRadius:6,pointHoverRadius:8}))},
     options:{plugins:{legend:legend(th),quadLines:{x:100,y:10,color:th.target,ink:th.ink2},tooltip:tipBase(th,{callbacks:{title:i=>{const d=i[0].raw;return `${d.c} ${d.n}`;},label:c=>[`ทำได้ ${c.raw.x.toFixed(1)}% ของเป้า`,`NPL ${c.raw.y.toFixed(2)}%`]}})},
-      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% ทำได้ตามเป้า',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'NPL',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% ทำได้ตามเป้า',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'NPL',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}})}}},(d,i,ch)=>ch.data.datasets[d].data[i].c));
   const risk=A.pts.filter(x=>x.q==='ต่ำกว่าเป้า · NPL สูง').sort((a,b)=>b.npl-a.npl);
-  $('n11').textContent=A.pts.length?`กลุ่มเสี่ยง (ต่ำกว่าเป้าและ NPL ≥ 10%) ${risk.length} พื้นที่`+(risk.length?`: ${risk.slice(0,6).map(x=>x.name).join(', ')}${risk.length>6?' …':''}`:''):'ไม่มีพื้นที่ที่จับคู่ข้อมูล NPL ได้ในช่วงที่เลือก (NPL ใช้รหัสพื้นที่ชุดใหม่ตั้งแต่ เม.ย.)';
+  $('n11').textContent=A.pts.length?`กลุ่มเสี่ยง (ต่ำกว่าเป้าและ NPL ≥ 10%) ${risk.length} พื้นที่`+(risk.length?`: ${risk.slice(0,6).map(x=>x.name).join(', ')}${risk.length>6?' …':''}`:'')+' · คลิกจุดเพื่อดูรายละเอียดพื้นที่':'ไม่มีพื้นที่ที่จับคู่ข้อมูล NPL ได้ในช่วงที่เลือก (รหัสพื้นที่ของเดือนที่มี NPL ไม่ตรงกับโครงสร้างของเดือนที่เลือก)';
   /* 12 pareto */
   const top=A.gaps.slice(0,15);
   $('c12').textContent=`${TYPES[t]} · ${regLabel()} · ${mLabel()} · ยอดขาดเป้า (เป้า − ทำได้) ล้านบาท · ตัวเลขท้ายแท่ง = % สะสมของยอดขาดทั้งหมด`;
-  mk('ch12',{type:'bar',data:{labels:top.map(x=>`${x.name} (ภ.${x.region})`),datasets:[{label:'ยอดขาดเป้า',data:top.map(x=>x.gap/1e6),backgroundColor:top.map(x=>x.cum<=.5?th.bad:hexA(th.bad,.55)),borderRadius:4,barThickness:14}]},
+  mk('ch12',drillable({type:'bar',data:{labels:top.map(x=>`${x.name} (ภ.${x.region})`),datasets:[{label:'ยอดขาดเป้า',data:top.map(x=>x.gap/1e6),backgroundColor:top.map(x=>x.cum<=.5?th.bad:hexA(th.bad,.55)),borderRadius:4,barThickness:14}]},
     options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:(v,i,j)=>`${v.toFixed(2)} · สะสม ${(top[j].cum*100).toFixed(0)}%`},tooltip:tipBase(th,{callbacks:{title:i=>top[i[0].dataIndex].code+' '+top[i[0].dataIndex].name,label:c=>{const x=top[c.dataIndex];return [`ขาดเป้า ${N(x.gap)} บาท`,`ทำได้ ${P(x.p)} (${N(x.a)} / ${N(x.t)})`,`สะสม ${(x.cum*100).toFixed(1)}% ของยอดขาดทั้งหมด`];}}})},
-      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'35%',title:{display:true,text:'ล้านบาท',color:th.ink2}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:10}}}});
+      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'35%',title:{display:true,text:'ล้านบาท',color:th.ink2}}),y:Object.assign(axisBase(th),{grid:{display:false}})},layout:{padding:{right:10}}}},(d,i)=>top[i].code));
   const k10=A.gaps.slice(0,10), s10=k10.reduce((s,x)=>s+x.gap,0), n50=A.gaps.findIndex(x=>x.cum>=.5)+1;
   $('n12').textContent=A.gaps.length?`ขาดเป้ารวม ${M(A.gTot)} ล้านบาท จาก ${A.gaps.length} พื้นที่ · 10 พื้นที่แรกคิดเป็น ${A.gTot?(s10/A.gTot*100).toFixed(0):0}% · ครึ่งหนึ่งของยอดขาดมาจาก ${n50} พื้นที่ (แท่งสีเข้ม)`:'ไม่มีพื้นที่ที่ขาดเป้าในช่วงที่เลือก';
   /* 13 pace */
@@ -960,7 +1195,7 @@ function renderAnalysis(){
   /* 14 heatmap */
   const hmCol=v=>v==null?'transparent':v>=1?hexA(th.good,.30):v>=.8?hexA(th.warn,.30):v>=.5?hexA(css('--s2'),.30):hexA(th.bad,.38);
   $('hmLegend').innerHTML=[['≥ 100%',hexA(th.good,.30)],['80–99%',hexA(th.warn,.30)],['50–79%',hexA(css('--s2'),.30)],['< 50%',hexA(th.bad,.38)]].map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
-  $('c14').textContent=`${TYPES[t]} · ${regLabel()} · ${MS[A.hm[0]]}–${MS[A.hm[A.hm.length-1]]} (ช่วงที่โครงสร้างพื้นที่เดียวกัน) · เรียงจากพื้นที่ที่ต่ำกว่า 80% ติดต่อกันนานที่สุด`;
+  $('c14').textContent=`${TYPES[t]} · ${regLabel()} · ${MS[A.hm[0]]}–${MS[A.hm[A.hm.length-1]]} (ช่วงที่โครงสร้างพื้นที่เดียวกัน) · เรียงจากพื้นที่ที่ต่ำกว่า 80% ติดต่อกันนานที่สุด · คลิกแถวเพื่อดูรายละเอียด`;
   const head='<thead><tr><th>รหัส</th><th>พื้นที่</th><th>ภาค</th>'+A.hm.map(m=>`<th style="text-align:center">${MS[m]}</th>`).join('')+'<th>ถึงเป้า</th><th>ต่ำกว่า 80% ติดกัน</th></tr></thead>';
   const nM=A.hm.length, cntBy=k=>A.rows.filter(r=>r.n&&r.hit===k).length;
   const opts=[['all',`ทั้งหมด (${A.rows.length} พื้นที่)`],['0',`ไม่เคยถึงเป้า 0/${nM} (${cntBy(0)})`]];
@@ -970,7 +1205,7 @@ function renderAnalysis(){
   if(!opts.some(o=>o[0]===st.hmHit)) st.hmHit='all';
   $('hmHit').innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join(''); $('hmHit').value=st.hmHit;
   const hf=st.hmHit, rowsF=A.rows.filter(r=>hf==='all'?true:hf==='half'?(r.n&&r.hit>=nM/2):hf==='lthalf'?(r.n&&r.hit<nM/2):(r.n&&r.hit===+hf));
-  const body=rowsF.map(r=>`<tr><td>${r.code}</td><td>${r.name}</td><td>ภาค ${r.region}</td>`+A.hm.map(m=>{const v=r.v[m];return `<td class="hc" style="background:${hmCol(v)}">${v==null?'–':(v*100).toFixed(0)+'%'}</td>`;}).join('')+`<td>${r.hit}/${r.n} เดือน</td><td class="streak ${r.streak>=3?'pct bad':''}">${r.streak?r.streak+' เดือน':'–'}</td></tr>`).join('');
+  const body=rowsF.map(r=>`<tr class="drow" tabindex="0" data-code="${esc(r.code)}" title="คลิกเพื่อดูรายละเอียดพื้นที่"><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>ภาค ${r.region}</td>`+A.hm.map(m=>{const v=r.v[m];return `<td class="hc" style="background:${hmCol(v)}">${v==null?'–':(v*100).toFixed(0)+'%'}</td>`;}).join('')+`<td>${r.hit}/${r.n} เดือน</td><td class="streak ${r.streak>=3?'pct bad':''}">${r.streak?r.streak+' เดือน':'–'}</td></tr>`).join('');
   $('heat').innerHTML=head+'<tbody>'+(body||`<tr><td colspan="${nM+5}" style="text-align:center;color:var(--muted)">ไม่มีพื้นที่ตามเงื่อนไขที่กรอง</td></tr>`)+'</tbody>';
   if(hf!=='all') $('c14').textContent+=` · กรอง: ${$('hmHit').selectedOptions[0].textContent.replace(/\s*\(\d+\)$/,'')} → แสดง ${rowsF.length} จาก ${A.rows.length} พื้นที่`;
   const s3=A.rows.filter(r=>r.streak>=3).length, never=A.rows.filter(r=>r.n&&r.hit===0).length;
@@ -1009,9 +1244,9 @@ function renderAnalysis2(){
   /* 15 gen vs fert scatter */
   const regs=[1,2,3,4].filter(r=>st.regions.has(r));
   $('c15').textContent=`${regLabel()} · ${mLabel()} · แกนนอน = % ทำได้ สินเชื่อทั่วไป · แกนตั้ง = % ทำได้ สินเชื่อปุ๋ย · เส้นประ = เป้า 100%`;
-  mk('ch15',{type:'scatter',data:{datasets:regs.map(r=>({label:'ภาค '+r,pointStyle:RPS[r-1],data:B.gf.filter(x=>x.region===r).map(x=>({x:+(x.pg*100).toFixed(1),y:+(x.pf*100).toFixed(1),n:x.name,c:x.code})),backgroundColor:hexA(th.r[r-1],.8),borderColor:th.surface,borderWidth:1.5,pointRadius:6,pointHoverRadius:8}))},
+  mk('ch15',drillable({type:'scatter',data:{datasets:regs.map(r=>({label:'ภาค '+r,pointStyle:RPS[r-1],data:B.gf.filter(x=>x.region===r).map(x=>({x:+(x.pg*100).toFixed(1),y:+(x.pf*100).toFixed(1),n:x.name,c:x.code})),backgroundColor:hexA(th.r[r-1],.8),borderColor:th.surface,borderWidth:1.5,pointRadius:6,pointHoverRadius:8}))},
     options:{plugins:{legend:legend(th),quadLines:{x:100,y:100,color:th.target,ink:th.ink2,labels:['อ่อนเฉพาะทั่วไป','ดีทั้งสองประเภท','อ่อนทั้งสองประเภท','อ่อนเฉพาะปุ๋ย']},tooltip:tipBase(th,{callbacks:{title:i=>`${i[0].raw.c} ${i[0].raw.n}`,label:c=>[`ทั่วไป ${c.raw.x.toFixed(1)}%`,`ปุ๋ย ${c.raw.y.toFixed(1)}%`]}})},
-      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% ทำได้ สินเชื่อทั่วไป',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% ทำได้ สินเชื่อปุ๋ย',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% ทำได้ สินเชื่อทั่วไป',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% ทำได้ สินเชื่อปุ๋ย',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}})}}},(d,i,ch)=>ch.data.datasets[d].data[i].c));
   const cnt=q=>B.gf.filter(x=>x.q5===q).length;
   $('n15').textContent=B.gf.length?`อ่อนเฉพาะปุ๋ย ${cnt('อ่อนเฉพาะปุ๋ย')} · อ่อนทั้งสองประเภท ${cnt('อ่อนทั้งสองประเภท')} · อ่อนเฉพาะทั่วไป ${cnt('อ่อนเฉพาะทั่วไป')} · ดีทั้งสองประเภท ${cnt('ดีทั้งสองประเภท')} พื้นที่ (เฉพาะพื้นที่ที่มีเป้าทั้งสองประเภท)`:'ไม่มีพื้นที่ที่มีเป้าทั้งสองประเภท';
   /* 16 consistency */
@@ -1044,9 +1279,9 @@ function renderAnalysis2(){
       const up=mo.areas.filter(x=>x.d>0).slice(0,8), dn=mo.areas.filter(x=>x.d<0).slice(-8);
       const list=[...up,...dn];
       $('c18').textContent=`${TYPES[t]} · ${regLabel()} · % ทำได้ที่เปลี่ยน (จุด) · ดีขึ้นมากสุด 8 และแย่ลงมากสุด 8 พื้นที่`;
-      mk('ch18',{type:'bar',data:{labels:list.map(x=>`${x.name} (ภ.${x.region})`),datasets:[{label:'เปลี่ยนแปลง',data:list.map(x=>+(x.d*100).toFixed(1)),backgroundColor:list.map(x=>x.d>=0?th.good:th.bad),borderRadius:4,barThickness:12}]},
+      mk('ch18',drillable({type:'bar',data:{labels:list.map(x=>`${x.name} (ภ.${x.region})`),datasets:[{label:'เปลี่ยนแปลง',data:list.map(x=>+(x.d*100).toFixed(1)),backgroundColor:list.map(x=>x.d>=0?th.good:th.bad),borderRadius:4,barThickness:12}]},
         options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:v=>(v>0?'+':'')+v.toFixed(0)},tooltip:tipBase(th,{callbacks:{title:i=>list[i[0].dataIndex].code+' '+list[i[0].dataIndex].name,label:c=>{const x=list[c.dataIndex];return [`${MS[mo.m0]} ${P(x.p0)} → ${MS[mo.m1]} ${P(x.p)}`,`${x.d>=0?'+':''}${(x.d*100).toFixed(1)} จุด`];}}})},
-          scales:{x:Object.assign(axisBase(th),{grace:'12%',title:{display:true,text:'จุด % (percentage points)',color:th.ink2}}),y:Object.assign(axisBase(th),{grid:{display:false}})}}});
+          scales:{x:Object.assign(axisBase(th),{grace:'12%',title:{display:true,text:'จุด % (percentage points)',color:th.ink2}}),y:Object.assign(axisBase(th),{grid:{display:false}})}}},(d,i)=>list[i].code));
     } else {
       $('c18').textContent=`${TYPES[t]} · โครงสร้างพื้นที่เปลี่ยนระหว่าง 2 เดือนนี้ จึงแสดงระดับภาค · % ทำได้ที่เปลี่ยน (จุด)`;
       mk('ch18',{type:'bar',data:{labels:mo.regs.map(x=>'ภาค '+x.r),datasets:[{label:'เปลี่ยนแปลง',data:mo.regs.map(x=>x.d==null?null:+(x.d*100).toFixed(1)),backgroundColor:mo.regs.map(x=>(x.d||0)>=0?th.good:th.bad),borderRadius:4,maxBarThickness:60}]},
@@ -1104,14 +1339,156 @@ function renderNplGroups(){
   $('box20').style.height=Math.max(340,rows.length*18+70)+'px';
   const av=avg(rows.map(r=>r[9]));
   $('c20').textContent=`${rows.length} กลุ่ม เรียงจากมากไปน้อย · สีแท่งตามภาค · ตัวเลขสีแดง = NPL ≥ 10% · เส้นประ = ค่าเฉลี่ย ${P(av,2)}`;
-  mk('ch20',{data:{labels:rows.map(r=>`${r[3]} ${r[4]}`),datasets:[
+  mk('ch20',drillable({data:{labels:rows.map(r=>`${r[3]} ${r[4]}`),datasets:[
     {type:'bar',label:'NPL',data:rows.map(r=>+(r[9]*100).toFixed(2)),backgroundColor:rows.map(r=>hexA(th.r[r[1]-1],.9)),borderRadius:3,barThickness:11},
     {type:'line',label:'ค่าเฉลี่ย',data:rows.map(()=>av==null?null:+(av*100).toFixed(2)),borderColor:th.ink,borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
     options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:v=>v.toFixed(1)+'%'},tooltip:tipBase(th,{filter:i=>i.datasetIndex===0,callbacks:{label:c=>`ภาค ${rows[c.dataIndex][1]} · NPL ${c.parsed.x.toFixed(2)}%`}})},
-      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'12%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false},ticks:{autoSkip:false,font:{size:10},color:c=>rows[c.index]&&rows[c.index][9]>=.1?th.bad:th.ink2}})},layout:{padding:{right:30}}}});
+      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'12%',ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{grid:{display:false},ticks:{autoSkip:false,font:{size:10},color:c=>rows[c.index]&&rows[c.index][9]>=.1?th.bad:th.ink2}})},layout:{padding:{right:30}}}},(d,i)=>d===0?rows[i][3]:null));
   $('n20').textContent=rows.length?`สูงสุด ${rows[0][4]} ${P(rows[0][9],2)} · ต่ำสุด ${rows[rows.length-1][4]} ${P(rows[rows.length-1][9],2)} · เกิน 10% ${rows.filter(r=>r[9]>=.1).length} กลุ่ม`:'';
 }
 const __rc2=renderCharts; renderCharts=function(){ __rc2(); if(DATA.length) renderNplGroups(); };
+
+/* ---------- compare regions by loan type (grouped bars) ---------- */
+const groupLines={id:'groupLines',afterDatasetsDraw(chart,_a,o){
+  if(!o||!o.totals) return; const {ctx,scales:{x,y}}=chart; ctx.save(); const n=chart.data.labels.length;
+  for(let j=0;j<n;j++){ let x0=Infinity,x1=-Infinity;
+    chart.data.datasets.forEach((d,i)=>{ if(!chart.isDatasetVisible(i)) return; const el=chart.getDatasetMeta(i).data[j]; if(!el) return; const w=el.width||0; x0=Math.min(x0,el.x-w/2); x1=Math.max(x1,el.x+w/2); });
+    if(!isFinite(x0)) continue;
+    if(o.totals[j]!=null){ const py=y.getPixelForValue(o.totals[j]); ctx.setLineDash([5,4]); ctx.strokeStyle=o.color; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x0-12,py); ctx.lineTo(x1+12,py); ctx.stroke(); }
+    if(o.under){ ctx.setLineDash([]); ctx.strokeStyle=o.under[j]; ctx.lineWidth=3; ctx.lineCap='round'; const uy=x.bottom-2; ctx.beginPath(); ctx.moveTo(x0,uy); ctx.lineTo(x1,uy); ctx.stroke(); } }
+  ctx.restore(); }};
+Chart.register(groupLines);
+function cmpData(){
+  const mode=$('cmpMetric').value, regs=[1,2,3,4].filter(r=>st.regions.has(r)), types=['gen','fert','all'];
+  const names={gen:'ทั่วไป (ยกเว้นปุ๋ย)',fert:'ปุ๋ย',all:'รวมทุกประเภท'};
+  const val=(a,tot)=>mode==='pct'?(a.p==null?null:a.p*100):mode==='act'?a.a/1e6:mode==='tgt'?a.t/1e6:mode==='gap'?Math.max(0,a.t-a.a)/1e6:(tot.a?a.a/tot.a*100:null);
+  const rows=regs.map(r=>({r,v:types.map(ty=>{const tot=agg(selRows(),ty);return val(agg(selRows(r),ty),tot);}),raw:types.map(ty=>agg(selRows(r),ty))}));
+  const totals=types.map((ty,k)=>{ const tot=agg(selRows(),ty); if(mode==='pct') return tot.p==null?null:tot.p*100; if(mode==='share') return regs.length?100/regs.length:null; const vs=rows.map(x=>x.v[k]).filter(v=>v!=null); return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null; });
+  const sums=types.map((ty,k)=>{ const tot=agg(selRows(),ty); return mode==='pct'?(tot.p==null?null:tot.p*100):mode==='share'?100:rows.reduce((s,x)=>s+(x.v[k]||0),0); });
+  return {mode,regs,types,names,rows,totals,sums};
+}
+function renderCmp(){
+  const th=theme(), D=cmpData(), unit=D.mode==='pct'||D.mode==='share'?'%':' ล้าน';
+  const fv=v=>v==null?'–':D.mode==='pct'||D.mode==='share'?v.toFixed(1)+'%':v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const sumLab=D.mode==='pct'?'รวม':D.mode==='share'?'':'รวม';
+  const labels=D.types.map((ty,k)=>D.mode==='share'?D.names[ty]:`${D.names[ty]} · ${sumLab} ${fv(D.sums[k])}`);
+  $('c21').textContent=`${mLabel()} · ${regLabel()}`+(D.mode==='pct'?' · เส้นประ = ภาพรวมภาคที่เลือก':D.mode==='share'?' · เส้นประ = สัดส่วนเท่ากันทุกภาค':' · เส้นประ = ค่าเฉลี่ยต่อภาค');
+  const showN=$('cmpLbl').checked;
+  mk('ch21',{type:'bar',data:{labels,datasets:D.rows.map(x=>({label:'ภาค '+x.r,data:x.v.map(v=>v==null?null:+v.toFixed(2)),backgroundColor:th.r[x.r-1],borderColor:th.surface,borderWidth:2,borderRadius:5,pointStyle:RPS[x.r-1],maxBarThickness:70,categoryPercentage:.78,barPercentage:.92}))},
+    options:{plugins:{legend:legend(th),valueLabels:showN?{fmt:v=>fv(v),halo:true,bold:true}:{},groupLines:{totals:D.totals,color:th.ink,under:[th.s[0],th.s[2],th.target]},
+      tooltip:tipBase(th,{callbacks:{label:c=>{const x=D.rows[c.datasetIndex], a=x.raw[c.dataIndex]; return [`ภาค ${x.r}: ${fv(c.parsed.y)}`,`ทำได้ ${M(a.a)} / เป้า ${M(a.t)} ล้านบาท (${P(a.p)})`];},afterBody:i=>{const k=i[0].dataIndex;return `${D.mode==='pct'?'ภาพรวม':D.mode==='share'?'สัดส่วนเท่ากัน':'เฉลี่ยต่อภาค'}: ${fv(D.totals[k])}`;}}})},
+      scales:{x:Object.assign(axisBase(th),{grid:{display:false},ticks:{color:th.ink,font:{weight:'600',size:13},padding:6}}),y:Object.assign(axisBase(th),{beginAtZero:true,grace:'10%',ticks:{color:th.ink2,callback:v=>D.mode==='pct'||D.mode==='share'?v+'%':v.toLocaleString('en-US')},title:{display:D.mode!=='pct'&&D.mode!=='share',text:'ล้านบาท',color:th.ink2}})},layout:{padding:{bottom:6}}}});
+  // note: who is below the line per type
+  const notes=D.types.map((ty,k)=>{ if(D.totals[k]==null) return ''; const r1=v=>Math.round(v*10)/10, T=r1(D.totals[k]);
+    if(D.mode==='gap'){ const hi=D.rows.filter(x=>x.v[k]!=null&&r1(x.v[k])>T).map(x=>'ภาค '+x.r); return `${D.names[ty]}: ${hi.length?'ขาดเป้ามากกว่าค่าเฉลี่ย '+hi.join(', '):'ไม่มีภาคที่ขาดเป้าเกินค่าเฉลี่ย'}`; }
+    const lo=D.rows.filter(x=>x.v[k]!=null&&r1(x.v[k])<T).map(x=>'ภาค '+x.r); return `${D.names[ty]}: ${lo.length?'ต่ำกว่าเส้น '+lo.join(', '):'ทุกภาคอยู่บนหรือเหนือเส้น'}`; }).filter(Boolean);
+  $('n21').textContent=notes.join(' · ');
+}
+const __rc3=renderCharts; renderCharts=function(){ __rc3(); if(DATA.length) renderCmp(); };
+
+/* ---------- area drill-down ---------- */
+const DRILL={code:null,list:[],lastFocus:null};
+// monthly series of one area; months on an older structure are matched by name in the same region
+function areaSeries(code){
+  const own=DATA.filter(r=>String(r[3])===String(code)); if(!own.length) return null;
+  const last=own.reduce((a,b)=>b[0]>a[0]?b:a), m=MS.map(()=>null), add=(r,approx)=>{
+    const o=m[r[0]]; if(o){ o.tg+=r[5];o.ag+=r[6];o.tf+=r[7];o.af+=r[8]; if(o.npl==null) o.npl=r[9]; }
+    else m[r[0]]={tg:r[5],ag:r[6],tf:r[7],af:r[8],npl:r[9],approx}; };
+  own.forEach(r=>add(r,false));
+  DATA.forEach(r=>{ if(m[r[0]]==null&&r[1]===last[1]&&r[4]===last[4]&&String(r[3])!==String(code)) add(r,true); });
+  return {code:last[3],name:last[4],region:last[1],zone:last[2],m};
+}
+function drillable(cfg,codeAt){
+  cfg.options=cfg.options||{};
+  cfg.options.onClick=(e,els,ch)=>{ if(!els||!els.length) return; let c=null; try{ c=codeAt(els[0].datasetIndex,els[0].index,ch); }catch(_){} if(c==null) return; openDrill(c,null); };
+  cfg.options.onHover=(e,els)=>{ const t=e.native&&e.native.target; if(t) t.style.cursor=els&&els.length?'pointer':''; };
+  return cfg;
+}
+function openDrill(code,list){
+  if(!DATA.length) return; closeZoom();
+  if(list) DRILL.list=list; else if(!DRILL.list.includes(String(code))) DRILL.list=[...$('tbl').querySelectorAll('tr.drow')].map(tr=>tr.dataset.code);
+  DRILL.code=String(code); if(!DRILL.lastFocus) DRILL.lastFocus=document.activeElement;
+  $('drill').classList.remove('hidden'); document.body.classList.add('has-maxi'); renderDrill(); $('dClose').focus();
+}
+function closeDrill(){ if($('drill').classList.contains('hidden')) return; $('drill').classList.add('hidden'); document.body.classList.remove('has-maxi');
+  ['dch1','dch2'].forEach(id=>{ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }); DRILL.code=null;
+  const f=DRILL.lastFocus; DRILL.lastFocus=null; if(f&&f.focus&&document.contains(f)) f.focus(); }
+function stepDrill(d){ const L=DRILL.list, i=L.indexOf(DRILL.code); if(i<0||!L.length) return; DRILL.code=L[(i+d+L.length)%L.length]; renderDrill(); }
+function drillData(){
+  const S=areaSeries(DRILL.code); if(!S) return null;
+  const rows=S.m.map((x,i)=>x&&{i,...x,tAll:x.tg+x.tf,aAll:x.ag+x.af}).filter(Boolean);
+  rows.forEach(r=>{ r.pg=r.tg>0?r.ag/r.tg:null; r.pf=r.tf>0?r.af/r.tf:null; r.pa=r.tAll>0?r.aAll/r.tAll:null;
+    r.regNpl=avg(nplRows(r.i,S.region).map(x=>x[9])); });
+  return {S,rows};
+}
+function renderDrill(){
+  const D=drillData(); if(!D){ closeDrill(); toast('ไม่พบพื้นที่นี้ในข้อมูล'); return; }
+  const {S,rows}=D, th=theme(), t=st.type, sel=rows.filter(r=>st.months.has(r.i));
+  const pos=DRILL.list.indexOf(DRILL.code);
+  $('dTitle').textContent=`${S.code} ${S.name}`;
+  $('dSub').textContent=`ภาค ${S.region}${S.zone?' · เขต '+S.zone:''} · ข้อมูล ${MS[rows[0].i]}–${MS[rows[rows.length-1].i]} ${YEAR}`+(pos>=0?` · ลำดับ ${pos+1} จาก ${DRILL.list.length} ในรายการ (ใช้ปุ่ม ‹ › หรือลูกศรซ้าย/ขวา)`:'');
+  $('dPrev').disabled=$('dNext').disabled=DRILL.list.length<2||pos<0;
+  // KPIs
+  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0), ratio=(a,b)=>b>0?a/b:null;
+  const sT=sum(sel,'tAll'), sA=sum(sel,'aAll'), yT=sum(rows,'tAll'), yA=sum(rows,'aAll');
+  const sGp=ratio(sum(sel,'ag'),sum(sel,'tg')), sFp=ratio(sum(sel,'af'),sum(sel,'tf'));
+  const withT=rows.filter(r=>r.pa!=null), hit=withT.filter(r=>r.pa>=1).length;
+  let streak=0; for(let i=withT.length-1;i>=0;i--){ if(withT[i].pa<.8) streak++; else break; }
+  const peers=areaStats(0,t).filter(x=>x.region===S.region).sort((a,b)=>b.p-a.p), rk=peers.findIndex(x=>String(x.code)===String(S.code));
+  const nl=[...rows].reverse().find(r=>r.npl!=null);
+  const tile=(lab,val,sub,p)=>`<div class="card kpi"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div>${p!=null?`<div class="bar-mini" aria-hidden="true"><i style="width:${Math.min(100,p*100).toFixed(0)}%"></i></div>`:''}</div>`;
+  const pill=p=>`<span class="pill ${cls(p)||'neutral'}">${P(p)}</span>`;
+  $('dKpis').innerHTML=
+    tile(`ยอดปล่อย ${esc(mLabel())}`,`${M(sA)} <small>ล้านบาท</small>`,sel.length?`${pill(ratio(sA,sT))} <span>เป้า ${M(sT)}</span>`:'<span>ไม่มีข้อมูลในเดือนที่เลือก</span>',ratio(sA,sT))+
+    tile('ทั่วไป / ปุ๋ย (เดือนที่เลือก)',`${P(sGp,0)} <small>/</small> ${P(sFp,0)}`,'<span>% ทำได้ตามเป้า</span>',null)+
+    tile(`สะสม ${MS[rows[0].i]}–${MS[rows[rows.length-1].i]}`,`${M(yA)} <small>ล้านบาท</small>`,`${pill(ratio(yA,yT))} <span>เป้า ${M(yT)}</span>`,ratio(yA,yT))+
+    tile('ถึงเป้า',`${hit} <small>/ ${withT.length} เดือน</small>`,streak?`<span class="pill ${streak>=3?'bad':'warn'}">ต่ำกว่า 80% ติดกัน ${streak} เดือน</span>`:'<span>เดือนล่าสุดไม่ต่ำกว่า 80%</span>',withT.length?hit/withT.length:null)+
+    tile(`อันดับในภาค ${S.region}`,rk>=0?`${rk+1} <small>/ ${peers.length}</small>`:'–',`<span>${TYPES[t]} · ${esc(mLabel())}</span>`,null)+
+    tile(nl?`NPL ${MS[nl.i]}`:'NPL',nl?P(nl.npl,2):'–',nl?`<span>เฉลี่ยภาค ${P(nl.regNpl,2)}${nl.regNpl!=null?(nl.npl>nl.regNpl?' · สูงกว่า':' · ต่ำกว่า')+'ภาค':''}</span>`:'<span>ไม่มีข้อมูล NPL</span>',null);
+  // chart 1: actual stacked by type + target line + % on right axis
+  const lab=rows.map(r=>MS[r.i]), pk=t==='gen'?'pg':t==='fert'?'pf':'pa';
+  $('dC1').textContent=`แท่ง = ทำได้ (ทั่วไป + ปุ๋ย) · เส้นประ = เป้ารวม · เส้นทึบแกนขวา = % ทำได้ ${TYPES[t]} · ล้านบาท`;
+  mk('dch1',{data:{labels:lab,datasets:[
+    {type:'bar',label:'ทำได้ ทั่วไป',data:rows.map(r=>r.ag/1e6),backgroundColor:th.s[0],stack:'a',borderRadius:3,noLabel:true,yAxisID:'y'},
+    {type:'bar',label:'ทำได้ ปุ๋ย',data:rows.map(r=>r.af/1e6),backgroundColor:th.s[2],stack:'a',borderRadius:3,noLabel:true,yAxisID:'y'},
+    {type:'line',label:'เป้ารวม',data:rows.map(r=>r.tAll/1e6),borderColor:th.target,borderDash:[6,4],borderWidth:2,pointRadius:3,pointBackgroundColor:th.target,yAxisID:'y'},
+    {type:'line',label:'% ทำได้',data:rows.map(r=>r[pk]==null?null:+(r[pk]*100).toFixed(1)),borderColor:th.ink,borderWidth:2,pointRadius:rows.map(r=>st.months.has(r.i)?6:3),pointBackgroundColor:rows.map(r=>r[pk]==null?th.target:r[pk]>=1?th.good:r[pk]>=.8?th.warn:th.bad),pointBorderColor:th.surface,yAxisID:'y1',tension:.2}]},
+    options:{interaction:{mode:'index',intersect:false},plugins:{legend:legend(th),tooltip:tipBase(th,{callbacks:{label:c=>c.dataset.yAxisID==='y1'?`${c.dataset.label}: ${c.parsed.y==null?'–':c.parsed.y.toFixed(1)+'%'}`:`${c.dataset.label}: ${c.parsed.y.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ล้านบาท`,
+      afterBody:i=>{ const r=rows[i[0].dataIndex]; return r.approx?'(เดือนนี้ใช้ข้อมูลรหัสเดิมที่ชื่อตรงกัน)':''; }}})},
+      scales:{x:Object.assign(axisBase(th),{stacked:true}),y:Object.assign(axisBase(th),{stacked:true,beginAtZero:true,title:{display:true,text:'ล้านบาท',color:th.ink2}}),
+        y1:Object.assign(axisBase(th),{position:'right',beginAtZero:true,grid:{display:false},ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+  // chart 2: NPL
+  const nr=rows.filter(r=>r.npl!=null||r.regNpl!=null);
+  $('dC2').textContent=nr.length?`พื้นที่นี้ เทียบค่าเฉลี่ยรายพื้นที่ของภาค ${S.region} · เส้นประแดง = เกณฑ์ 10%`:'ไฟล์นี้ไม่มีข้อมูล NPL ของพื้นที่นี้';
+  mk('dch2',{type:'line',data:{labels:nr.map(r=>MS[r.i]),datasets:[
+    {label:S.name,data:nr.map(r=>r.npl==null?null:+(r.npl*100).toFixed(2)),borderColor:th.r[S.region-1],backgroundColor:th.r[S.region-1],borderWidth:3,pointRadius:4,tension:.2},
+    {label:`เฉลี่ยภาค ${S.region}`,data:nr.map(r=>r.regNpl==null?null:+(r.regNpl*100).toFixed(2)),borderColor:th.ink2,borderDash:[5,4],borderWidth:2,pointRadius:0,tension:.2},
+    {label:'เกณฑ์ 10%',data:nr.map(()=>10),borderColor:th.bad,borderDash:[2,3],borderWidth:1.2,pointRadius:0}]},
+    options:{interaction:{mode:'index',intersect:false},plugins:{legend:legend(th),tooltip:tipBase(th,{filter:i=>i.datasetIndex<2,callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y==null?'–':c.parsed.y.toFixed(2)+'%'}`}})},
+      scales:{x:axisBase(th),y:Object.assign(axisBase(th),{beginAtZero:true,ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+  // table
+  const pc=v=>`<td class="pct ${cls(v)}">${P(v)}</td>`;
+  const tot={tg:sum(rows,'tg'),ag:sum(rows,'ag'),tf:sum(rows,'tf'),af:sum(rows,'af')};
+  $('dC3').textContent='หน่วย: บาท · แถวที่เน้น = เดือนที่เลือกอยู่';
+  $('dTbl').innerHTML='<thead><tr><th>เดือน</th><th>เป้าทั่วไป</th><th>ทำได้ทั่วไป</th><th>%</th><th>เป้าปุ๋ย</th><th>ทำได้ปุ๋ย</th><th>%</th><th>เป้ารวม</th><th>ทำได้รวม</th><th>% รวม</th><th>NPL</th><th>NPL เฉลี่ยภาค</th></tr></thead><tbody>'+
+    rows.map(r=>`<tr style="${st.months.has(r.i)?'background:var(--accent-soft);font-weight:600':''}"><td>${MF[r.i]}${r.approx?' *':''}</td><td>${N(r.tg)}</td><td>${N(r.ag)}</td>${pc(r.pg)}<td>${N(r.tf)}</td><td>${N(r.af)}</td>${pc(r.pf)}<td>${N(r.tAll)}</td><td>${N(r.aAll)}</td>${pc(r.pa)}<td>${r.npl==null?'–':P(r.npl,2)}</td><td>${r.regNpl==null?'–':P(r.regNpl,2)}</td></tr>`).join('')+
+    `<tr style="font-weight:700"><td>รวม</td><td>${N(tot.tg)}</td><td>${N(tot.ag)}</td>${pc(ratio(tot.ag,tot.tg))}<td>${N(tot.tf)}</td><td>${N(tot.af)}</td>${pc(ratio(tot.af,tot.tf))}<td>${N(yT)}</td><td>${N(yA)}</td>${pc(ratio(yA,yT))}<td></td><td></td></tr></tbody>`;
+  const ap=rows.filter(r=>r.approx).map(r=>MS[r.i]);
+  $('dNote').textContent=(ap.length?`* ${ap.join(', ')} เป็นโครงสร้างพื้นที่เดิม: ใช้ข้อมูลของรหัสเดิมที่ชื่อและภาคตรงกัน · `:'')+'อันดับในภาคใช้ประเภทสินเชื่อและเดือนที่เลือกด้านบน';
+}
+function drillXlsx(){
+  const D=drillData(); if(!D) return; const {S,rows}=D, n=x=>x==null?'':x;
+  const A=[['เดือน','เป้าทั่วไป','ทำได้ทั่วไป','% ทั่วไป','เป้าปุ๋ย','ทำได้ปุ๋ย','% ปุ๋ย','เป้ารวม','ทำได้รวม','% รวม','NPL','NPL เฉลี่ยภาค','หมายเหตุ']];
+  rows.forEach(r=>A.push([MF[r.i],r.tg,r.ag,n(r.pg),r.tf,r.af,n(r.pf),r.tAll,r.aAll,n(r.pa),n(r.npl),n(r.regNpl),r.approx?'ใช้ข้อมูลรหัสเดิมที่ชื่อตรงกัน':'']));
+  const ws=XLSX.utils.aoa_to_sheet([[`${S.code} ${S.name} · ภาค ${S.region}${S.zone?' · เขต '+S.zone:''} · ปี ${YEAR}`],[],...A]);
+  ws['!cols']=[16,14,14,10,14,14,10,14,14,10,10,12,30].map(w=>({wch:w}));
+  const rg=XLSX.utils.decode_range(ws['!ref']);
+  for(let R=3;R<=rg.e.r;R++){ [3,6,9,10,11].forEach(C=>{const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c&&typeof c.v==='number') c.z='0.0%';}); [1,2,4,5,7,8].forEach(C=>{const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c&&typeof c.v==='number') c.z='#,##0';}); }
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'รายเดือน');
+  const safe=String(S.name).replace(/[^\p{L}\p{M}\p{N} _.-]/gu,'').trim().slice(0,40)||'area';
+  return saveFile(`พื้นที่_${String(S.code).replace(/[^\p{L}\p{M}\p{N}_.-]/gu,'')}_${safe}_${YEAR}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+const __rc4=renderCharts; renderCharts=function(){ __rc4(); if(DATA.length&&DRILL.code) renderDrill(); };
 const SKINS=[['auto','ตามระบบ (อัตโนมัติ)'],['blue','ฟ้าคลาสสิก'],['green','เขียวเกษตร'],['warm','ส้มอุ่น'],['purple','ม่วงสงบ'],['night','กลางคืน (มืด)'],['emerald','มรกตมืด'],['mono','ขาวดำ (เหมาะกับพิมพ์)']];
 function applySkin(v,redraw){ const h=document.documentElement; if(v==='auto') h.removeAttribute('data-skin'); else h.setAttribute('data-skin',v);
   try{localStorage.setItem('loan-skin',v);}catch(e){} if(redraw) renderCharts(); }
@@ -1123,7 +1500,7 @@ function buildChips(){
   $('monthChips').innerHTML=MS.map((m,i)=>`<button type="button" class="chip" data-m="${i}" aria-pressed="false" title="${MF[i]}">${m}</button>`).join('');
   $('monthPresets').innerHTML=PRE.map((p,i)=>`<button type="button" class="chip preset" data-p="${i}" aria-pressed="false">${p[0]}</button>`).join('');
 }
-function afterDataChange(){
+function afterDataChange(){ if(typeof CUR_TAB!=='undefined'&&CUR_TAB==='port'){ setTimeout(()=>syncHeader(),0); }
   setCalendar(); const has=DATA.length>0;
   $('emptyState').classList.toggle('hidden',has); $('dash').classList.toggle('hidden',!has);
   ['btnXlsx','btnPptx','btnPdf','btnClear'].forEach(i=>$(i).disabled=!has);
@@ -1171,11 +1548,14 @@ async function loadFile(file){
   if(!res) throw err||new Error('อ่านไฟล์ไม่ได้');
   const ym=file.name.match(/(25\d{2})/); const year=ym?+ym[1]:YEAR;
   DATA=res.rows; MNO=res.mno; YEAR=year; SRC='ไฟล์ที่อัปโหลด: '+file.name;
-  try{ localStorage.setItem('loan-data',JSON.stringify({rows:res.rows,mno:res.mno,year,name:file.name})); }catch(e){}
+  const payload={rows:res.rows,mno:res.mno,year,name:file.name};
+  let kept=false; try{ localStorage.setItem('loan-data',JSON.stringify(payload)); kept=true; }catch(e){}
+  if(!kept){ try{ localStorage.removeItem('loan-data'); }catch(_){} kept=typeof kvSet==='function'&&await kvSet('loan-data',payload); }
+  else if(typeof kvDel==='function') kvDel('loan-data');
   afterDataChange();
-  toast(`โหลดข้อมูลแล้ว: ${res.rows.length} แถว · ${MS[0]}–${MS[LAST]} ${YEAR}`+(res.skipped?` · ข้ามค่าที่อ่านไม่ได้ ${res.skipped} แบบ`:''),5000);
+  toast(`โหลดข้อมูลแล้ว: ${res.rows.length} แถว · ${MS[0]}–${MS[LAST]} ${YEAR}`+(res.skipped?` · ข้ามค่าที่อ่านไม่ได้ ${res.skipped} แบบ`:'')+(kept?'':' · ไฟล์ใหญ่เกินกว่าจะจำไว้ในเบราว์เซอร์ refresh แล้วต้องอัปโหลดใหม่'),kept?5000:8000);
 }
-function clearData(){ DATA=[]; MNO=[]; SRC=''; try{localStorage.removeItem('loan-data');}catch(e){} afterDataChange(); toast('ล้างข้อมูลแล้ว กรุณาอัปโหลดไฟล์ใหม่'); }
+function clearData(){ DATA=[]; MNO=[]; SRC=''; try{localStorage.removeItem('loan-data');}catch(e){} if(typeof kvDel==='function') kvDel('loan-data'); afterDataChange(); toast('ล้างข้อมูลแล้ว กรุณาอัปโหลดไฟล์ใหม่'); }
 function init(){
   buildChips();
   $('monthChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=+b.dataset.m;
@@ -1191,6 +1571,12 @@ function init(){
   $('fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0]; if(!f) return; try{ await loadFile(f); }catch(err){ console.error(err); toast('อ่านไฟล์ไม่สำเร็จ: '+(err.message||err),7000); } e.target.value=''; };
   $('btnUpload').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileIn').click();}});
   $('btnClear').onclick=clearData;
+  try{ const cm=localStorage.getItem('loan-cmp'); if(cm) $('cmpMetric').value=cm; const cl=localStorage.getItem('loan-cmplbl'); if(cl!=null) $('cmpLbl').checked=cl==='1'; }catch(_){}
+  $('cmpMetric').addEventListener('change',()=>{ try{localStorage.setItem('loan-cmp',$('cmpMetric').value);}catch(_){} renderCmp(); });
+  $('cmpLbl').addEventListener('change',()=>{ try{localStorage.setItem('loan-cmplbl',$('cmpLbl').checked?'1':'0');}catch(_){} renderCmp(); });
+  ['cmpMetric','cmpLbl'].forEach(id=>$(id).addEventListener('click',e=>e.stopPropagation()));
+  document.querySelector('#cmpCard details').addEventListener('click',e=>e.stopPropagation());
+  $('seg4').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); st.cmp4=b.dataset.v; renderCharts(); });
   $('nplRegTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); const r=+b.dataset.r;
     if(r===0) st.nplRegs=new Set([1,2,3,4]); else if(st.nplRegs.has(r)){ if(st.nplRegs.size>1) st.nplRegs.delete(r); } else st.nplRegs.add(r);
     renderNplGroups(); });
@@ -1209,7 +1595,10 @@ function init(){
       try{localStorage.setItem('loan-lbl',JSON.stringify([...st.lbl]));}catch(_){} renderCharts(); }); });
   document.querySelectorAll('.chart-box').forEach(b=>{ const c=b.closest('.card'); if(!c) return; c.classList.add('zoomable');
     const e=document.createElement('button'); e.type='button'; e.className='enl'; e.setAttribute('data-noexport',''); e.setAttribute('aria-label','ขยายกราฟ'); e.textContent='⤢ ขยาย'; c.appendChild(e); });
-  document.addEventListener('click',e=>{ if(e.target.closest('#zoom')) return; const c=e.target.closest('.card.zoomable'); if(!c) return; const cv=c.querySelector('canvas'); if(cv) openZoom(cv.id,c); });
+  document.addEventListener('click',e=>{ if(e.target.closest('#zoom')||e.target.closest('#drill')) return;
+    // a click on a bar/point of a drillable chart opens the area, not the zoom
+    if(e.target.tagName==='CANVAS'){ const ch=charts[e.target.id]; if(ch&&ch.options.onClick&&ch.getElementsAtEventForMode(e,'nearest',{intersect:true},false).length) return; }
+    const c=e.target.closest('.card.zoomable'); if(!c) return; const cv=c.querySelector('canvas'); if(cv) openZoom(cv.id,c); });
   $('zoom').addEventListener('click',e=>{ if(e.target===$('zoom')||e.target.closest('#zClose')) closeZoom(); });
   const bd=document.createElement('div'); bd.className='maxi-backdrop hidden'; bd.setAttribute('data-noexport',''); document.body.appendChild(bd);
   const setMax=(card,on)=>{ card.classList.toggle('maxi',on); bd.classList.toggle('hidden',!on); document.body.classList.toggle('has-maxi',on);
@@ -1217,25 +1606,687 @@ function init(){
   document.querySelectorAll('.card.maxable').forEach(card=>{ const b=document.createElement('button'); b.type='button'; b.className='enl maxbtn'; b.setAttribute('data-noexport',''); b.textContent='⤢ ขยาย'; b.setAttribute('aria-label','ขยายเต็มจอ');
     b.addEventListener('click',e=>{ e.stopPropagation(); setMax(card,!card.classList.contains('maxi')); }); card.appendChild(b); });
   bd.addEventListener('click',()=>document.querySelectorAll('.card.maxi').forEach(c=>setMax(c,false)));
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeZoom(); document.querySelectorAll('.card.maxi').forEach(c=>setMax(c,false)); } });
+  document.addEventListener('keydown',e=>{ if(!$('drill').classList.contains('hidden')){ if(e.key==='Escape'){ closeDrill(); return; } if(e.key==='ArrowLeft'&&!e.target.closest('input,select')){ stepDrill(-1); return; } if(e.key==='ArrowRight'&&!e.target.closest('input,select')){ stepDrill(1); return; } if(e.key==='Tab'){ const f=[...$('drill').querySelectorAll('button:not([disabled])')]; if(f.length&&e.shiftKey&&document.activeElement===f[0]){ e.preventDefault(); f[f.length-1].focus(); } else if(f.length&&!e.shiftKey&&document.activeElement===f[f.length-1]){ e.preventDefault(); f[0].focus(); } } return; }
+    if(e.key==='Escape'){ closeZoom(); document.querySelectorAll('.card.maxi').forEach(c=>setMax(c,false)); } });
   const es=$('emptyState'); ['dragenter','dragover'].forEach(n=>document.addEventListener(n,e=>{e.preventDefault(); if(!DATA.length) es.classList.add('drag');}));
   ['dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{ if(n==='dragleave'&&e.relatedTarget) return; es.classList.remove('drag'); }));
-  document.addEventListener('drop',async e=>{ e.preventDefault(); const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f) return; try{ await loadFile(f); }catch(err){ toast('อ่านไฟล์ไม่สำเร็จ: '+(err.message||err),7000); } });
+  document.addEventListener('drop',async e=>{ e.preventDefault(); const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f) return; if(typeof CUR_TAB!=='undefined'&&CUR_TAB==='port'){ await portLoad(f); return; } try{ await loadFile(f); }catch(err){ toast('อ่านไฟล์ไม่สำเร็จ: '+(err.message||err),7000); } });
   $('segType').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.type=b.dataset.v;[...$('segType').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderAll();};
   syncChips();
   $('q').oninput=e=>{st.q=e.target.value;renderTable();};
   $('tbl').addEventListener('click',e=>{const th=e.target.closest('th.sortable');if(!th)return;const k=th.dataset.k;if(st.sortKey===k)st.sortDir*=-1;else{st.sortKey=k;st.sortDir=(k==='code'||k==='name'||k==='region')?1:-1;}renderTable();});
-  $('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const th=e.target.closest('th.sortable');if(th){e.preventDefault();th.click();}}});
+  $('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const th=e.target.closest('th.sortable');if(th){e.preventDefault();th.click();return;} const tr=e.target.closest('tr.drow'); if(tr){e.preventDefault();tr.click();}}});
+  // drill-down from the area table and the heatmap
+  ['tbl','heat'].forEach(id=>{ $(id).addEventListener('click',e=>{ const tr=e.target.closest('tr.drow'); if(!tr) return; e.stopPropagation(); openDrill(tr.dataset.code,[...$(id).querySelectorAll('tr.drow')].map(x=>x.dataset.code)); }); });
+  $('heat').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const tr=e.target.closest('tr.drow'); if(tr){ e.preventDefault(); tr.click(); } } });
+  $('dClose').onclick=closeDrill; $('dPrev').onclick=()=>stepDrill(-1); $('dNext').onclick=()=>stepDrill(1);
+  $('dXlsx').onclick=()=>busy($('dXlsx'),'กำลังสร้าง…',drillXlsx);
+  $('drill').addEventListener('click',e=>{ if(e.target===$('drill')) closeDrill(); });
   $('btnXlsx').onclick=()=>busy($('btnXlsx'),'กำลังสร้าง Excel…',exportXlsx);
   $('btnPptx').onclick=()=>busy($('btnPptx'),'กำลังสร้าง PowerPoint…',exportPptx);
   $('btnPdf').onclick=()=>busy($('btnPdf'),'กำลังสร้าง PDF…',exportPdf);
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('loan-data')||'null'); }catch(e){}
-  if(saved&&saved.rows&&saved.rows.length){ DATA=saved.rows; MNO=saved.mno; YEAR=saved.year||YEAR; SRC='ไฟล์ที่อัปโหลด: '+saved.name; }
+  if(saved&&Array.isArray(saved.rows)&&saved.rows.length&&Array.isArray(saved.mno)&&saved.mno.length){ DATA=saved.rows; MNO=saved.mno; YEAR=saved.year||YEAR; SRC='ไฟล์ที่อัปโหลด: '+saved.name; }
   afterDataChange();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>renderCharts());
   new MutationObserver(()=>renderCharts()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
 }
 init();
+</script>
+<script type="text/plain" id="aggSrc">
+/* ===== Portfolio aggregator: runs inside a Web Worker. Reads a CSV stream, keeps only summaries. ===== */
+function num(v){ if(v==null) return 0; v=String(v).trim(); if(!v) return 0; v=v.replace(/[,\s]/g,''); const x=parseFloat(v); return isFinite(x)?x:0; }
+const CLS={'01':'P','02':'P','03':'SM','04':'SM','11':'SM','14':'SM','15':'SM','05':'NPL','06':'NPL','07':'NPL','08':'NPL','09':'NPL','12':'NPL'};
+const BAD_CLOSE=new Set(['ปิดยึด','ปิดไม่คุ้มฟ้อง','ปิดฟ้อง']);
+const TOPN={career:12,channel:10,plant:10};
+const txt=(g,c,dflt)=>{ const v=String(g(c)||'').trim(); return v&&v!=='-'?v:dflt; };
+const DIMS={
+  prod:(g)=>txt(g,'NL_ContractTypeName','ไม่ระบุ'),
+  ltv:(g)=>{ const s=String(g('LTVPercent')||'').trim(); if(!s) return 'ไม่มีข้อมูล'; let p=num(s); if(!s.includes('%')) p*=100; if(!(p>0)) return 'ไม่มีข้อมูล';
+    return p<50?'< 50%':p<70?'50–69%':p<90?'70–89%':p<110?'90–109%':'≥ 110%'; },
+  period:(g)=>{ const n=num(g('ContractPeriodTotal')); if(!(n>0)) return 'ไม่มีข้อมูล'; return n<=6?'1–6 งวด':n<=12?'7–12 งวด':n<=24?'13–24 งวด':n<=36?'25–36 งวด':n<=48?'37–48 งวด':n<=60?'49–60 งวด':'> 60 งวด'; },
+  car:(g)=>txt(g,'NL_CarTypeNameGroup','ไม่มีรถ/ไม่ระบุ'),
+  carAge:(g,cy)=>{ const y=num(g('NL_CarYearAD')); if(!y||!cy) return 'ไม่มีข้อมูล'; let a=cy-y; if(a<0) a=0; return a<=5?'0–5 ปี':a<=10?'6–10 ปี':a<=15?'11–15 ปี':a<=20?'16–20 ปี':'> 20 ปี'; },
+  rate:(g)=>txt(g,'NL_GroupInterestRateName','ไม่ระบุ'),
+  grade:(g)=>txt(g,'GradePL','ไม่มีเกรด'),
+  channel:(g)=>txt(g,'NL_ChannelName','ไม่ระบุ'),
+  career:(g)=>txt(g,'NL_Career','ไม่ระบุ'),
+  age:(g)=>{ const a=num(g('NL_AgeOnContract')); if(!(a>0)) return 'ไม่มีข้อมูล'; return a<25?'< 25 ปี':a<35?'25–34 ปี':a<45?'35–44 ปี':a<55?'45–54 ปี':a<65?'55–64 ปี':'≥ 65 ปี'; },
+  salary:(g)=>{ const s=num(g('NL_CustomerSalary')); if(!(s>0)||s>=1e7) return 'ไม่ระบุ'; return s<10000?'< 10,000':s<20000?'10,000–19,999':s<30000?'20,000–29,999':s<50000?'30,000–49,999':s<100000?'50,000–99,999':'≥ 100,000'; },
+  gender:(g)=>{ const v=String(g('NL_Gender')||'').trim(); return v==='ชาย'||v==='หญิง'?v:'ไม่ระบุ'; },
+  guarantor:(g)=>txt(g,'GuarantorStatus','ไม่ระบุ'),
+  edu:(g)=>txt(g,'EducationLevelName','ไม่ระบุ'),
+  marital:(g)=>txt(g,'NL_CMMarital','ไม่ระบุ'),
+  home:(g)=>txt(g,'NL_CMHomeRight','ไม่ระบุ'),
+  tenure:(g)=>{ const d=num(g('CreditUserWorkAgeAtContractDateByDay')); if(!(d>0)) return 'ไม่มีข้อมูล'; return d<180?'< 6 เดือน':d<365?'6–12 เดือน':d<730?'1–2 ปี':d<1825?'2–5 ปี':'≥ 5 ปี'; },
+  plant:(g)=>txt(g,'PlantName','ไม่ระบุ')
+};
+const X4=['career','age','car','ltv'];
+const PAYD=['career','age','car','ltv','prod','grade','period','rate','salary'];
+function outcome(s){ if(BAD_CLOSE.has(s)) return 5; if(s==='ปิดหลังกำหนด') return 4; if(s==='ปิด Refinance') return 2; if(s==='ปิดก่อนกำหนด') return 0; if(s==='ปิดปกติ') return 1; return 3; }
+const REQUIRED=['ContractStatus','NL_RegionName','EIRAgingRemainCost'];
+function Agg(){ this.ix=null; this.prods=[]; this.pidx={}; this.reg={}; this.codes={}; this.dims={}; this.vin={}; this.br={}; this.closed={}; this.cross={}; this.pay={}; this.payReg={}; this.cdims={};
+  this.rows=0; this.active=0; this.report=''; this.unknown=0; this.noRegion=0; this.missing=[]; }
+Agg.prototype.setHeader=function(h){ this.ix={}; h.forEach((c,i)=>{ c=String(c).replace(/^﻿/,'').trim(); if(!(c in this.ix)) this.ix[c]=i; });
+  const miss=REQUIRED.filter(c=>!(c in this.ix)); if(miss.length) throw new Error('ไม่พบคอลัมน์ที่จำเป็น: '+miss.join(', ')+' (ต้องเป็นไฟล์พอร์ตรายสัญญา)');
+  this.missing=['NewloanNetAmount','เดือน','NL_ContractTypeName','LTVPercent','ContractPeriodTotal','NL_BranchName','NL_Career'].filter(c=>!(c in this.ix)); };
+Agg.prototype.handle=function(f){
+  if(!this.ix){ this.setHeader(f); return; }
+  this.rows++;
+  const ix=this.ix, g=c=>{ const i=ix[c]; return i==null?'':f[i]; };
+  const rm=String(g('NL_RegionName')).match(/(\d)/), r=rm?+rm[1]:0;
+  if(!(r>=1&&r<=4)){ this.noRegion++; return; }
+  const pn=txt(g,'NL_ContractTypeName','ไม่ระบุ'); let p=this.pidx[pn]; if(p==null){ p=this.prods.length; this.prods.push(pn); this.pidx[pn]=p; }
+  const key=r+'|'+p, status=String(g('ContractStatus')||'').trim();
+  if(!status){ this.unknown++; return; }
+  if(!this.report){ const rd=String(g('ReportDate')||'').trim(); if(rd) this.report=rd.slice(0,10); }
+  const closed=status.startsWith('ปิด'), code=status.slice(0,2), cls=closed?null:CLS[code];
+  if(!closed&&!cls){ this.unknown++; return; }
+  const cm=String(g('เดือน')||'').trim().match(/^(\d{1,2})[-\/](\d{4})$/), cohort=cm?cm[2]+'-'+cm[1].padStart(2,'0'):null, cyAD=cm?(+cm[2])-543:0;
+  const amt=num(g('NewloanNetAmount')), out=closed?0:num(g('EIRAgingRemainCost'));
+  if(cohort){ const V=this.vin[cohort]||(this.vin[cohort]={}); const c=V[key]||(V[key]=[0,0,0,0,0,0,0]); c[0]++; c[1]+=amt;
+    if(!closed){ c[2]++; c[3]+=out; if(cls==='NPL'){ c[4]++; c[5]+=out; } }
+    if((!closed&&cls==='NPL')||(closed&&BAD_CLOSE.has(status))) c[6]++; }
+  if(closed){ const cl=this.closed[key]||(this.closed[key]={}); cl[status]=(cl[status]||0)+1; const oc=outcome(status);
+    for(const d of PAYD){ const lab=DIMS[d](g,cyAD); const D=this.cdims[d]||(this.cdims[d]={}); const V=D[lab]||(D[lab]={}); (V[key]||(V[key]=[0,0,0,0,0,0]))[oc]++; }
+    return; }
+  this.active++;
+  const add=c=>{ c[0]++; c[1]+=out; if(cls==='SM'){ c[2]++; c[3]+=out; } else if(cls==='NPL'){ c[4]++; c[5]+=out; } };
+  add(this.reg[key]||(this.reg[key]=[0,0,0,0,0,0]));
+  const C=this.codes[key]||(this.codes[key]={}); const cc=C[status]||(C[status]=[0,0]); cc[0]++; cc[1]+=out;
+  const rate=num(g('NL_HighInterest')), itot=num(g('NL_ContractInterest')), pp=num(g('PeriodPay')), ptot=num(g('ContractPeriodTotal')), due=num(g('NL_PeriodInMonth')), ld=num(g('LateDay'));
+  const recv=ptot>0?itot*Math.min(1,pp/ptot):0, dueC=Math.max(due,pp);
+  const addPay=c=>{ c[0]++; c[1]+=out; c[2]+=rate*out; c[3]+=itot; c[4]+=recv; if(cls==='NPL') c[5]+=itot-recv; if(dueC>0){ c[6]+=pp; c[7]+=dueC; } if(code==='01') c[8]++; else if(code==='02') c[9]++; if(ld>0){ c[10]+=ld; c[11]++; } };
+  addPay(this.payReg[key]||(this.payReg[key]=Array(12).fill(0)));
+  const L={};
+  for(const d in DIMS){ const lab=DIMS[d](g,cyAD); L[d]=lab; const D=this.dims[d]||(this.dims[d]={}); const V=D[lab]||(D[lab]={}); add(V[key]||(V[key]=[0,0,0,0,0,0])); }
+  for(const d of PAYD){ const D=this.pay[d]||(this.pay[d]={}); const V=D[L[d]]||(D[L[d]]={}); addPay(V[key]||(V[key]=Array(12).fill(0))); }
+  for(let i=0;i<X4.length;i++) for(let j=i+1;j<X4.length;j++){ const pr=X4[i]+'|'+X4[j], P=this.cross[pr]||(this.cross[pr]={}), A=P[L[X4[i]]]||(P[L[X4[i]]]={}), B=A[L[X4[j]]]||(A[L[X4[j]]]={}); add(B[key]||(B[key]=[0,0,0,0,0,0])); }
+  const bn=txt(g,'NL_BranchName','ไม่ระบุ'); const B=this.br[bn]||(this.br[bn]={r,a:txt(g,'NL_AreaName',''),c:{}}); add(B.c[p]||(B.c[p]=[0,0,0,0,0,0]));
+};
+Agg.prototype.finish=function(){
+  for(const d in TOPN){ const D=this.dims[d]; if(!D) continue; const tot=Object.entries(D).map(([k,V])=>[k,Object.values(V).reduce((s,c)=>s+c[0],0)]).sort((a,b)=>b[1]-a[1]);
+    const keep=new Set(tot.filter(x=>x[0]!=='ไม่ระบุ').slice(0,TOPN[d]).map(x=>x[0])); keep.add('ไม่ระบุ'); const O={};
+    for(const [lab,V] of Object.entries(D)){ const L=keep.has(lab)?lab:'อื่นๆ'; const T=O[L]||(O[L]={}); for(const [k,c] of Object.entries(V)){ const t=T[k]||(T[k]=[0,0,0,0,0,0]); for(let i=0;i<6;i++) t[i]+=c[i]; } }
+    this.dims[d]=O;
+    for(const M of [this.pay,this.cdims]){ const D2=M[d]; if(!D2) continue; const O2={};
+      for(const [lab,V] of Object.entries(D2)){ const L2=keep.has(lab)?lab:'อื่นๆ'; const T=O2[L2]||(O2[L2]={}); for(const [k,c] of Object.entries(V)){ const tt=T[k]||(T[k]=Array(c.length).fill(0)); for(let i=0;i<c.length;i++) tt[i]+=c[i]; } } M[d]=O2; }
+    for(const pr in this.cross){ const [a,b]=pr.split('|'); if(a!==d&&b!==d) continue; const P=this.cross[pr], N={};
+      for(const [la,A] of Object.entries(P)) for(const [lb,V] of Object.entries(A)){ let ka=la, kb=lb; if(a===d&&!keep.has(la)) ka='อื่นๆ'; if(b===d&&!keep.has(lb)) kb='อื่นๆ';
+        const T=(N[ka]||(N[ka]={}))[kb]||((N[ka])[kb]={}); for(const [k,c] of Object.entries(V)){ const t=T[k]||(T[k]=[0,0,0,0,0,0]); for(let i=0;i<6;i++) t[i]+=c[i]; } }
+      this.cross[pr]=N; } }
+  return {v:3,pay:this.pay,payReg:this.payReg,cdims:this.cdims,cross:this.cross,prods:this.prods,reg:this.reg,codes:this.codes,dims:this.dims,vin:this.vin,br:this.br,closed:this.closed,rows:this.rows,active:this.active,report:this.report,unknown:this.unknown,noRegion:this.noRegion,missing:this.missing};
+};
+/* ---- streaming CSV parser (quotes, "" escapes, CRLF, chunk boundaries) ---- */
+function Csv(onRow){ this.onRow=onRow; this.f=''; this.row=[]; this.q=false; this.qp=false; this.D=null; this.buf=''; }
+Csv.prototype.push=function(s){
+  if(this.D===null){ this.buf+=s; const nl=this.buf.indexOf('\n'); if(nl<0&&this.buf.length<2e6) return;
+    const line=this.buf.slice(0,nl<0?this.buf.length:nl), cnt=ch=>line.split(ch).length-1, c=cnt(','), sc=cnt(';'), tb=cnt('\t');
+    this.D=tb>c&&tb>=sc?'\t':sc>c?';':','; s=this.buf; this.buf=''; }
+  const D=this.D, Dc=D.charCodeAt(0); let f=this.f, row=this.row, q=this.q, i=0; const n=s.length;
+  if(this.qp){ this.qp=false; if(s[0]==='"'){ f+='"'; i=1; } else q=false; }
+  while(i<n){
+    if(q){ const j=s.indexOf('"',i); if(j<0){ f+=s.slice(i); i=n; break; } f+=s.slice(i,j);
+      if(j+1<n){ if(s[j+1]==='"'){ f+='"'; i=j+2; } else { q=false; i=j+1; } } else { this.qp=true; i=n; } }
+    else { const c=s.charCodeAt(i);
+      if(c===34&&f===''){ q=true; i++; }
+      else if(c===Dc){ row.push(f); f=''; i++; }
+      else if(c===10){ row.push(f); f=''; if(!(row.length===1&&row[0]==='')) this.onRow(row); row=[]; i++; }
+      else if(c===13){ i++; }
+      else { let k=i+1; while(k<n){ const ch=s.charCodeAt(k); if(ch===34||ch===10||ch===13||ch===Dc) break; k++; } f+=s.slice(i,k); i=k; } } }
+  this.f=f; this.row=row; this.q=q;
+};
+Csv.prototype.end=function(){ if(this.D===null){ const b=this.buf; this.buf=''; this.D=','; if(b) this.push(b); }
+  if(this.q&&this.qp){ this.q=false; this.qp=false; }
+  if(this.f!==''||this.row.length){ this.row.push(this.f); this.onRow(this.row); } this.f=''; this.row=[]; };
+function pickDecoder(b){ if(b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF) return new TextDecoder('utf-8');
+  try{ new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(0,Math.max(0,Math.min(b.length,262144)-4))); return new TextDecoder('utf-8'); }
+  catch(e){ try{ return new TextDecoder('windows-874'); }catch(_){ return new TextDecoder('utf-8'); } } }
+self.onmessage=async e=>{
+  try{ const {file,text}=e.data, A=new Agg(), P=new Csv(row=>A.handle(row));
+    if(text!=null){ P.push(text); P.end(); }
+    else { const total=file.size||1, rd=file.stream().getReader(); let dec=null, done=0, last=0;
+      for(;;){ const {value,done:fin}=await rd.read(); if(fin) break; if(!dec) dec=pickDecoder(value); done+=value.length; P.push(dec.decode(value,{stream:true}));
+        if(done-last>total/100){ last=done; self.postMessage({type:'progress',p:done/total,rows:A.rows}); } }
+      if(dec) P.push(dec.decode()); P.end(); }
+    if(!A.ix) throw new Error('ไฟล์ว่างหรืออ่านหัวคอลัมน์ไม่ได้');
+    if(!A.active&&!A.rows) throw new Error('ไม่พบแถวข้อมูลที่อ่านได้');
+    self.postMessage({type:'done',summary:A.finish()}); }
+  catch(err){ self.postMessage({type:'error',message:String(err&&err.message||err)}); } };
+</script>
+<script>
+/* ===================== Portfolio quality tab ===================== */
+let PORT=null, CUR_TAB='loan';
+const PST={regions:new Set([1,2,3,4]),prod:'all',vinFrom:'2566',sortKey:'pNPL',sortDir:-1,q:''};
+const CLS_OF={'01':'P','02':'P','03':'SM','04':'SM','11':'SM','14':'SM','15':'SM','05':'NPL','06':'NPL','07':'NPL','08':'NPL','09':'NPL','12':'NPL'};
+const DIM_CREDIT=[['ltv','ช่วง LTV (วงเงิน ÷ ราคาหลักประกัน)'],['period','จำนวนงวด'],['car','ประเภทรถ'],['carAge','อายุรถตอนทำสัญญา'],['prod','ประเภทสินเชื่อ'],['rate','กลุ่มอัตราดอกเบี้ย'],['grade','เกรดลูกค้า (GradePL)'],['channel','ช่องทางที่มา (10 อันดับแรก)']];
+const DIM_CUST=[['career','อาชีพ (12 อันดับแรก)'],['age','ช่วงอายุลูกค้า'],['salary','รายได้ต่อเดือน (บาท)'],['gender','เพศ'],['guarantor','ผู้ค้ำประกัน'],['edu','ระดับการศึกษา'],['marital','สถานภาพสมรส'],['home','สิทธิ์ในที่อยู่อาศัย'],['tenure','อายุงานเจ้าหน้าที่สินเชื่อ'],['plant','พืชที่ปลูก (10 อันดับแรก)']];
+const DIM_ORDER={ltv:['< 50%','50–69%','70–89%','90–109%','≥ 110%'],period:['1–6 งวด','7–12 งวด','13–24 งวด','25–36 งวด','37–48 งวด','49–60 งวด','> 60 งวด'],carAge:['0–5 ปี','6–10 ปี','11–15 ปี','16–20 ปี','> 20 ปี'],
+  age:['< 25 ปี','25–34 ปี','35–44 ปี','45–54 ปี','55–64 ปี','≥ 65 ปี'],salary:['< 10,000','10,000–19,999','20,000–29,999','30,000–49,999','50,000–99,999','≥ 100,000'],tenure:['< 6 เดือน','6–12 เดือน','1–2 ปี','2–5 ปี','≥ 5 ปี'],grade:['A','B','C','D','E','F']};
+const LAST_LABELS=new Set(['ไม่ระบุ','ไม่มีข้อมูล','อื่นๆ','ไม่มีเกรด','ไม่มีรถ/ไม่ระบุ']);
+const METRICS=[['npl','% NPL (ของยอดคงค้าง)'],['smnpl','% SM + NPL (ของยอดคงค้าง)'],['nplN','% NPL (ของจำนวนสัญญา)'],['share','สัดส่วนยอดคงค้างในภาค'],['out','ยอดคงค้าง (ล้านบาท)'],['n','จำนวนสัญญาคงค้าง']];
+const STATUS_COL={'01':'#2f9e66','02':'#8fd19e','03':'#f6d58a','04':'#eeb64b','11':'#d9a441','14':'#f2c76e','15':'#e09a2f','05':'#f4a196','06':'#ea7768','07':'#d9534a','08':'#b8322a','09':'#7f1d1a','12':'#a33a5a'};
+const STATUS_ORDER=['01','02','03','04','11','14','15','05','06','07','08','09','12'];
+const pk=(r,p)=>r+'|'+p;
+const prodIdx=()=>PST.prod==='all'?null:PORT.prods.indexOf(PST.prod);
+function keyOk(k,regs){ const [r,p]=k.split('|'); return (regs?regs.includes(+r):PST.regions.has(+r)) && (prodIdx()==null||+p===prodIdx()); }
+function sumCells(obj,regs,len=6){ const s=Array(len).fill(0); if(!obj) return s; for(const k in obj){ if(!keyOk(k,regs)) continue; const c=obj[k]; for(let i=0;i<len;i++) s[i]+=c[i]||0; } return s; }
+const selRegs=()=>[1,2,3,4].filter(r=>PST.regions.has(r));
+const pRegLabel=()=>PST.regions.size===4?'ทุกภาค':'ภาค '+selRegs().join(', ');
+const pProdLabel=()=>PST.prod==='all'?'ทุกประเภทสินเชื่อ':PST.prod;
+const pct=(a,b)=>b>0?a/b*100:null;
+const f1=v=>v==null?'–':v.toFixed(1)+'%';
+const fM=v=>(v/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+function thaiDate(s){ const m=String(s||'').match(/(\d{4})[\/-](\d{2})[\/-](\d{2})/); if(!m) return s||''; return `${+m[3]} ${MS12[+m[2]-1]} ${+m[1]+543}`; }
+function cohortLabel(c){ const [y,m]=c.split('-'); return MS12[+m-1]+' '+String(y).slice(2); }
+
+/* ---------- storage (IndexedDB, falls back to localStorage) ---------- */
+function idb(){ return new Promise((res,rej)=>{ try{ const q=indexedDB.open('loan-dash',1); q.onupgradeneeded=()=>q.result.createObjectStore('kv'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }catch(e){ rej(e); } }); }
+async function kvSet(k,v){ try{ const db=await idb(); await new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); return true; }catch(e){ try{ localStorage.setItem('kv-'+k,JSON.stringify(v)); return true; }catch(_){ return false; } } }
+async function kvGet(k){ try{ const db=await idb(); return await new Promise((res,rej)=>{ const t=db.transaction('kv','readonly').objectStore('kv').get(k); t.onsuccess=()=>res(t.result); t.onerror=()=>rej(t.error); }); }catch(e){ try{ return JSON.parse(localStorage.getItem('kv-'+k)||'null'); }catch(_){ return null; } } }
+async function kvDel(k){ try{ const db=await idb(); await new Promise(res=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete=res; t.onerror=res; }); }catch(e){} try{ localStorage.removeItem('kv-'+k); }catch(_){} }
+
+/* ---------- loading ---------- */
+function portWorker(){ const src=document.getElementById('aggSrc').textContent; return new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))); }
+function portLoad(file){
+  return new Promise((resolve,reject)=>{
+    const big=/\.xlsx?$/i.test(file.name);
+    if(big&&file.size>40*1024*1024){ toast('ไฟล์ .xlsx ใหญ่เกินไปสำหรับเบราว์เซอร์ กรุณาบันทึกเป็น CSV UTF-8 แล้วอัปโหลดใหม่',8000); resolve(false); return; }
+    const w=portWorker(), wrap=$('pProgWrap'), bar=$('pProg'), tx=$('pProgTxt'), t0=Date.now();
+    wrap.classList.remove('hidden'); bar.style.width='2%'; tx.textContent='กำลังอ่านไฟล์ '+file.name+' …';
+    $('pBtnUp').classList.add('disabled');
+    const done=()=>{ w.terminate(); $('pBtnUp').classList.remove('disabled'); };
+    w.onmessage=async e=>{ const m=e.data;
+      if(m.type==='progress'){ bar.style.width=Math.max(2,Math.round(m.p*100))+'%'; tx.textContent=`อ่านแล้ว ${Math.round(m.p*100)}% · ${m.rows.toLocaleString('en-US')} แถว`; }
+      else if(m.type==='done'){ done(); const S=m.summary; S.name=file.name; S.loadedAt=new Date().toISOString(); PORT=S; await kvSet('port',S);
+        bar.style.width='100%'; tx.textContent=`เสร็จใน ${((Date.now()-t0)/1000).toFixed(0)} วินาที`; setTimeout(()=>wrap.classList.add('hidden'),2500);
+        afterPortChange(); toast(`โหลดพอร์ตแล้ว: ${S.rows.toLocaleString('en-US')} สัญญา (คงค้าง ${S.active.toLocaleString('en-US')})`+(S.missing.length?` · ไม่พบคอลัมน์: ${S.missing.join(', ')}`:''),6000); resolve(true); }
+      else if(m.type==='error'){ done(); wrap.classList.add('hidden'); toast('อ่านไฟล์ไม่สำเร็จ: '+m.message,8000); resolve(false); } };
+    w.onerror=e=>{ done(); wrap.classList.add('hidden'); toast('อ่านไฟล์ไม่สำเร็จ: '+(e.message||'worker error'),8000); resolve(false); };
+    if(big){ file.arrayBuffer().then(buf=>{ const wb=XLSX.read(buf,{type:'array'}); w.postMessage({text:XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]])}); }).catch(err=>{ done(); toast('อ่านไฟล์ไม่สำเร็จ: '+err.message,8000); resolve(false); }); }
+    else w.postMessage({file});
+  });
+}
+async function portClear(){ PORT=null; await kvDel('port'); afterPortChange(); toast('ล้างข้อมูลพอร์ตแล้ว'); }
+
+/* ---------- tabs ---------- */
+function setTab(t){
+  CUR_TAB=t; try{ localStorage.setItem('loan-tab',t); }catch(_){}
+  [...document.querySelectorAll('#tabs button')].forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  $('tabLoan').classList.toggle('hidden',t!=='loan'); $('tabPort').classList.toggle('hidden',t!=='port');
+  $('btnUpload').classList.toggle('hidden',t!=='loan'); $('btnClear').classList.toggle('hidden',t!=='loan');
+  syncHeader();
+  if(t==='port'&&PORT) renderPort(); else if(t==='loan'&&DATA.length) renderCharts();
+}
+function syncHeader(){
+  if(CUR_TAB==='port'){ $('h1').textContent='คุณภาพพอร์ตสินเชื่อ (รายสัญญา)'; $('subtitle').textContent=PORT?`ข้อมูล ณ ${thaiDate(PORT.report)} · ${pRegLabel()} · ${pProdLabel()}`:'อัปโหลดไฟล์พอร์ตรายสัญญา (CSV) เพื่อเริ่มต้น';
+    ['btnXlsx','btnPptx','btnPdf'].forEach(i=>$(i).disabled=!PORT); }
+  else { ['btnXlsx','btnPptx','btnPdf'].forEach(i=>$(i).disabled=!DATA.length);
+    if(DATA.length){ $('h1').textContent=`ผลการดำเนินงานปล่อยสินเชื่อ ปี ${YEAR}`; renderKpis(); } else { $('h1').textContent='ผลการดำเนินงานปล่อยสินเชื่อ'; $('subtitle').textContent='อัปโหลดไฟล์ Excel เพื่อเริ่มต้น'; } }
+}
+function afterPortChange(){
+  const has=!!PORT; $('pEmpty').classList.toggle('hidden',has); $('pDash').classList.toggle('hidden',!has); $('pBtnClear').disabled=!has;
+  $('pSrc').textContent=has?`${PORT.name} · ข้อมูล ณ ${thaiDate(PORT.report)} · ${PORT.rows.toLocaleString('en-US')} สัญญา (คงค้าง ${PORT.active.toLocaleString('en-US')})`:'ยังไม่มีข้อมูล';
+  if(has){ const cur=PST.prod; $('pProd').innerHTML='<option value="all">ทุกประเภทสินเชื่อ</option>'+PORT.prods.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    PST.prod=PORT.prods.includes(cur)?cur:'all'; $('pProd').value=PST.prod;
+    const yrs=[...new Set(Object.keys(PORT.vin).map(c=>c.slice(0,4)))].sort(); $('pVf').innerHTML=yrs.map(y=>`<option value="${y}">${y}</option>`).join('')+'<option value="all">ทั้งหมด</option>';
+    if(!yrs.includes(PST.vinFrom)) PST.vinFrom=yrs.filter(y=>y>=yrs[yrs.length-1]-3)[0]||yrs[0]; $('pVf').value=PST.vinFrom; }
+  if(CUR_TAB==='port'){ syncHeader(); if(has) renderPort(); }
+}
+
+/* ---------- rendering ---------- */
+function pChips(){ const th=theme(); $('pRegChips').innerHTML=`<button type="button" class="chip preset" data-r="0" aria-pressed="${PST.regions.size===4}">ทุกภาค</button>`+[1,2,3,4].map(r=>`<button type="button" class="chip" data-r="${r}" aria-pressed="${PST.regions.has(r)}" style="${PST.regions.has(r)?`background:${th.r[r-1]};border-color:${th.r[r-1]};color:#fff`:''}">ภาค ${r}</button>`).join(''); }
+function regCells(regs){ return sumCells(PORT.reg,regs); }
+function classOf(c){ return {n:c[0],out:c[1],P:{n:c[0]-c[2]-c[4],out:c[1]-c[3]-c[5]},SM:{n:c[2],out:c[3]},NPL:{n:c[4],out:c[5]}}; }
+function groupedBar(id,cats,series,totals,fmt,showN,under,yPct,extraTip){
+  const th=theme();
+  mk(id,{type:'bar',data:{labels:cats,datasets:series.map(s=>({label:'ภาค '+s.r,data:s.v.map(v=>v==null?null:+v.toFixed(2)),backgroundColor:th.r[s.r-1],borderColor:th.surface,borderWidth:2,borderRadius:5,pointStyle:RPS[s.r-1],maxBarThickness:64,categoryPercentage:.8,barPercentage:.92}))},
+    options:{plugins:{legend:legend(th),valueLabels:showN?{fmt,halo:true,bold:true}:{},groupLines:{totals,color:th.ink,under},
+      tooltip:tipBase(th,{callbacks:{label:c=>`ภาค ${series[c.datasetIndex].r}: ${fmt(c.parsed.y)}`+(extraTip?extraTip(series[c.datasetIndex],c.dataIndex):''),afterBody:i=>totals[i[0].dataIndex]==null?'':`รวมภาคที่เลือก: ${fmt(totals[i[0].dataIndex])}`}})},
+      scales:{x:Object.assign(axisBase(th),{grid:{display:false},ticks:{color:th.ink,font:{weight:'600',size:12},padding:6,autoSkip:false,maxRotation:35}}),y:Object.assign(axisBase(th),{beginAtZero:true,grace:'10%',ticks:{color:th.ink2,callback:v=>yPct?v+'%':v.toLocaleString('en-US')}})},layout:{padding:{bottom:6}}}});
+}
+function renderPort(){
+  if(!PORT) return; const th=theme(), regs=selRegs(); pChips(); syncHeader();
+  /* KPIs */
+  const T=classOf(regCells()), nplP=pct(T.NPL.out,T.out), smP=pct(T.SM.out,T.out), pP=pct(T.P.out,T.out);
+  const tile=(lab,val,sub,cl)=>`<div class="card kpi"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${cl?`<span class="pill ${cl}">${sub}</span>`:`<span>${sub}</span>`}</div></div>`;
+  $('pKpis').innerHTML=tile('สัญญาคงค้าง',T.n.toLocaleString('en-US')+' <small>สัญญา</small>',`${pRegLabel()} · ${pProdLabel()}`)+
+    tile('ยอดคงค้าง',fM(T.out)+' <small>ล้านบาท</small>',`เฉลี่ย ${T.n?Math.round(T.out/T.n).toLocaleString('en-US'):0} บาท/สัญญา`)+
+    tile('ชั้น P (ปกติ)',f1(pP),`${fM(T.P.out)} ล้านบาท · ${T.P.n.toLocaleString('en-US')} สัญญา`,'good')+
+    tile('ชั้น SM (เฝ้าระวัง)',f1(smP),`${fM(T.SM.out)} ล้านบาท · ${T.SM.n.toLocaleString('en-US')} สัญญา`,'warn')+
+    tile('ชั้น NPL',f1(nplP),`${fM(T.NPL.out)} ล้านบาท · ${T.NPL.n.toLocaleString('en-US')} สัญญา`,'bad');
+  /* A: grouped by class */
+  const m1=$('pM1').value, cats=['P','SM','NPL'], cname={P:'ชั้น P',SM:'ชั้น SM',NPL:'ชั้น NPL'};
+  const val=(C,k)=>m1==='sOut'?pct(C[k].out,C.out):m1==='sN'?pct(C[k].n,C.n):m1==='out'?C[k].out/1e6:C[k].n;
+  const ser=regs.map(r=>{ const C=classOf(regCells([r])); return {r,C,v:cats.map(k=>val(C,k))}; });
+  const tot=cats.map(k=>{ if(m1==='sOut'||m1==='sN') return val(T,k); const vs=ser.map(s=>s.v[cats.indexOf(k)]); return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null; });
+  const isP=m1==='sOut'||m1==='sN', fmt1=v=>v==null?'–':isP?v.toFixed(1)+'%':m1==='out'?v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}):Math.round(v).toLocaleString('en-US');
+  const sumLab=cats.map(k=>`${cname[k]} · รวม ${isP?f1(val(T,k)):m1==='out'?fM(T[k].out)+' ล้าน':T[k].n.toLocaleString('en-US')}`);
+  $('pc1').textContent=`${thaiDate(PORT.report)} · ${pProdLabel()} · เส้นประ = `+(isP?'ภาพรวมภาคที่เลือก':'ค่าเฉลี่ยต่อภาค');
+  groupedBar('pq1',sumLab,ser,tot,fmt1,$('pLbl1').checked,[th.good,th.warn,th.bad],isP,(s,j)=>{ const k=cats[j]; return ` (${fM(s.C[k].out)} ล้านบาท · ${s.C[k].n.toLocaleString('en-US')} สัญญา)`; });
+  const worst=[...ser].sort((a,b)=>pct(b.C.NPL.out,b.C.out)-pct(a.C.NPL.out,a.C.out));
+  $('pn1').textContent=worst.length?`NPL สูงสุด: ภาค ${worst[0].r} (${f1(pct(worst[0].C.NPL.out,worst[0].C.out))}) · ต่ำสุด: ภาค ${worst[worst.length-1].r} (${f1(pct(worst[worst.length-1].C.NPL.out,worst[worst.length-1].C.out))}) · SM ภาพรวม ${f1(smP)} คือหนี้ที่อาจไหลเป็น NPL ในงวดถัดไป`:'';
+  /* B: status stacked */
+  const codes=STATUS_ORDER, codeName={}, rowsB=[...regs.map(r=>({lab:'ภาค '+r,regs:[r]})),{lab:'รวม',regs}];
+  const codeSum=(rr)=>{ const o={}; for(const k in PORT.codes){ if(!keyOk(k,rr)) continue; for(const [st,c] of Object.entries(PORT.codes[k])){ const cd=st.slice(0,2); codeName[cd]=st; const x=o[cd]||(o[cd]=[0,0]); x[0]+=c[0]; x[1]+=c[1]; } } return o; };
+  const sums=rowsB.map(x=>codeSum(x.regs)); const tots=sums.map(o=>Object.values(o).reduce((s,c)=>s+c[1],0));
+  const present=codes.filter(cd=>sums.some(o=>o[cd]));
+  $('pc2').textContent=`สัดส่วนยอดคงค้างแยกสถานะ · ${pProdLabel()} · เขียว = P · เหลือง/ส้ม = SM · แดง = NPL`;
+  mk('pq2',{type:'bar',data:{labels:rowsB.map(x=>x.lab),datasets:present.map(cd=>({label:codeName[cd]||cd,data:sums.map((o,i)=>o[cd]&&tots[i]?+(o[cd][1]/tots[i]*100).toFixed(2):0),backgroundColor:STATUS_COL[cd],borderColor:th.surface,borderWidth:1,stack:'s',barPercentage:.7}))},
+    options:{indexAxis:'y',plugins:{legend:Object.assign(legend(th),{position:'bottom',labels:Object.assign(legend(th).labels,{boxWidth:10,font:{size:10}})}),tooltip:tipBase(th,{callbacks:{label:c=>{ const cd=present[c.datasetIndex], o=sums[c.dataIndex][cd]||[0,0]; return `${c.dataset.label}: ${c.parsed.x.toFixed(1)}% · ${fM(o[1])} ล้านบาท · ${o[0].toLocaleString('en-US')} สัญญา`; }}})},
+      scales:{x:Object.assign(axisBase(th),{stacked:true,max:100,ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{stacked:true,grid:{display:false},ticks:{color:th.ink,font:{weight:'600'}}})}}});
+  /* C: vintage */
+  const vm=$('pVm').value, from=PST.vinFrom, coh=Object.keys(PORT.vin).sort().filter(c=>from==='all'||c.slice(0,4)>=from);
+  const vval=c=>vm==='bad'?pct(c[6],c[0]):vm==='npl'?pct(c[5],c[3]):vm==='amt'?c[1]/1e6:c[0];
+  const vIsP=vm==='bad'||vm==='npl';
+  LINE_LBL.pv1=vIsP?(v=>v.toFixed(1)+'%'):vm==='amt'?(v=>v.toFixed(0)):(v=>Math.round(v).toLocaleString('en-US'));
+  const vds=regs.map(r=>({label:'ภาค '+r,data:coh.map(c=>{ const s=sumCells(PORT.vin[c],[r],7); return s[0]>=(vIsP?20:1)?+vval(s).toFixed(2):null; }),borderColor:th.r[r-1],backgroundColor:th.r[r-1],pointStyle:RPS[r-1],borderWidth:2.2,pointRadius:2.5,tension:.25,spanGaps:true}));
+  vds.push({label:'รวมภาคที่เลือก',data:coh.map(c=>{ const s=sumCells(PORT.vin[c],regs,7); return s[0]?+vval(s).toFixed(2):null; }),borderColor:th.ink,borderDash:[2,3],borderWidth:2,pointRadius:0,tension:.25});
+  $('pc3').textContent=`${pProdLabel()} · แกนนอน = เดือนที่ทำสัญญา`+(vIsP?' · จุดที่มีสัญญาน้อยกว่า 20 สัญญาจะไม่แสดง':'');
+  mk('pv1',{type:'line',data:{labels:coh.map(cohortLabel),datasets:vds},options:{interaction:{mode:'index',intersect:false},plugins:{legend:legend(th),tooltip:tipBase(th,{callbacks:{label:c=>`${c.dataset.label}: ${vIsP?c.parsed.y.toFixed(1)+'%':c.parsed.y.toLocaleString('en-US',{maximumFractionDigits:1})}`}})},
+    scales:{x:Object.assign(axisBase(th),{ticks:{color:th.ink2,maxRotation:60,autoSkip:true}}),y:Object.assign(axisBase(th),{beginAtZero:true,ticks:{color:th.ink2,callback:v=>vIsP?v+'%':v.toLocaleString('en-US')}})}}});
+  if(vIsP){ const all=coh.map(c=>({c,s:sumCells(PORT.vin[c],regs,7)})).filter(x=>x.s[0]>=200).map(x=>({c:x.c,v:vval(x.s)})); const top=[...all].sort((a,b)=>b.v-a.v).slice(0,3);
+    $('pn3').textContent=(top.length?`เดือนที่คุณภาพแย่ที่สุด (สัญญาตั้งแต่ 200 ขึ้นไป): ${top.map(x=>`${cohortLabel(x.c)} ${f1(x.v)}`).join(', ')} · `:'')+'สัญญาที่ปล่อยนานแล้วมีเวลาเสียมากกว่า เทียบเดือนใกล้กันจะยุติธรรมกว่า'; }
+  else $('pn3').textContent='';
+  /* D/E: factors */
+  renderFactor('pr1','pD4','pM4','pLbl4','pc4','pn4','pt4','ปัจจัยด้านสินเชื่อและหลักประกัน');
+  renderFactor('pr2','pD5','pM5','pLbl5','pc5','pn5','pt5','ปัจจัยด้านลูกค้าและเจ้าหน้าที่');
+  renderPortTable(); renderPortInsights(T,ser); renderPortNotes();
+}
+function factorData(dim,met){
+  const D=PORT.dims[dim]||{}, regs=selRegs();
+  let labs=Object.keys(D).filter(l=>sumCells(D[l])[0]>0);
+  const ord=DIM_ORDER[dim]; labs.sort((a,b)=>{ const la=LAST_LABELS.has(a), lb=LAST_LABELS.has(b); if(la!==lb) return la?1:-1;
+    if(ord){ const ia=ord.indexOf(a), ib=ord.indexOf(b); if(ia>=0||ib>=0) return (ia<0?99:ia)-(ib<0?99:ib); } return sumCells(D[b])[1]-sumCells(D[a])[1]; });
+  const regTot=r=>sumCells(PORT.reg,r?[r]:regs)[1];
+  const mv=(c,rt)=>met==='npl'?pct(c[5],c[1]):met==='smnpl'?pct(c[3]+c[5],c[1]):met==='nplN'?pct(c[4],c[0]):met==='share'?pct(c[1],rt):met==='out'?c[1]/1e6:c[0];
+  const ser=regs.map(r=>{ const rt=regTot(r); return {r,cells:labs.map(l=>sumCells(D[l],[r])),v:labs.map(l=>{ const c=sumCells(D[l],[r]); return c[0]>=(met==='out'||met==='n'||met==='share'?1:10)?mv(c,rt):null; })}; });
+  const tc=labs.map(l=>sumCells(D[l])), rtAll=regTot(0);
+  const tot=labs.map((l,j)=>{ if(met==='out'||met==='n'){ const vs=ser.map(s=>s.v[j]).filter(v=>v!=null); return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null; } return tc[j][0]?mv(tc[j],rtAll):null; });
+  return {labs,ser,tot,tc,isP:!['out','n'].includes(met)};
+}
+function renderFactor(id,dSel,mSel,lblId,capId,noteId,titleId,title){
+  const th=theme(), dim=$(dSel).value, met=$(mSel).value, F=factorData(dim,met), dname=($(dSel).selectedOptions[0]||{}).textContent||dim, mname=($(mSel).selectedOptions[0]||{}).textContent||met;
+  const fmt=v=>v==null?'–':F.isP?v.toFixed(1)+'%':met==='out'?v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}):Math.round(v).toLocaleString('en-US');
+  $(titleId).textContent=`${title} · ${dname}`;
+  $(capId).textContent=`${pRegLabel()} · ${pProdLabel()} · เส้นประ = `+(F.isP?'ภาพรวมภาคที่เลือก':'ค่าเฉลี่ยต่อภาค')+(F.isP&&met!=='share'?' · ไม่แสดงกลุ่มที่มีน้อยกว่า 10 สัญญา':'');
+  const shareLab=F.labs.map((l,j)=>l);
+  groupedBar(id,shareLab,F.ser,F.tot,fmt,$(lblId).checked,null,F.isP,(s,j)=>{ const c=s.cells[j]; return ` · ${c[0].toLocaleString('en-US')} สัญญา · ${fM(c[1])} ล้านบาท`; });
+  if(met==='npl'||met==='smnpl'||met==='nplN'){ const rows=F.labs.map((l,j)=>({l,v:F.tot[j],n:F.tc[j][0],sh:F.tc[j][1]})).filter(x=>x.v!=null&&x.n>=100&&!LAST_LABELS.has(x.l)).sort((a,b)=>b.v-a.v);
+    const allOut=F.tc.reduce((s,c)=>s+c[1],0);
+    $(noteId).textContent=rows.length?`${mname} สูงสุด: ${rows[0].l} ${f1(rows[0].v)} (${f1(pct(rows[0].sh,allOut))} ของยอดคงค้าง) · ต่ำสุด: ${rows[rows.length-1].l} ${f1(rows[rows.length-1].v)} · คิดเฉพาะกลุ่มที่มีตั้งแต่ 100 สัญญา`:''; }
+  else $(noteId).textContent='';
+}
+function brRows(){
+  const pi=prodIdx(), out=[];
+  for(const [name,B] of Object.entries(PORT.br)){ if(!PST.regions.has(B.r)) continue; const c=Array(6).fill(0);
+    for(const [p,x] of Object.entries(B.c)){ if(pi!=null&&+p!==pi) continue; for(let i=0;i<6;i++) c[i]+=x[i]; }
+    if(!c[0]) continue; out.push({name,r:B.r,a:B.a,n:c[0],out:c[1],sm:c[3],npl:c[5],pSM:pct(c[3],c[1]),pNPL:pct(c[5],c[1])}); }
+  return out;
+}
+function renderPortTable(){
+  let rows=brRows(); const q=PST.q.trim().toLowerCase(); if(q) rows=rows.filter(x=>(x.name+' '+x.a).toLowerCase().includes(q));
+  const k=PST.sortKey,d=PST.sortDir; rows.sort((a,b)=>{ const x=a[k],y=b[k]; if(x==null) return 1; if(y==null) return -1; return (typeof x==='string'?x.localeCompare(y):x-y)*d; });
+  const C=[['r','ภาค'],['a','เขต'],['name','สาขา'],['n','สัญญาคงค้าง'],['out','ยอดคงค้าง (ล้าน)'],['pSM','% SM'],['pNPL','% NPL'],['npl','ยอด NPL (ล้าน)']];
+  const cl=v=>v==null?'':v>=10?'bad':v>=5?'warn':'good';
+  $('pTblCap').textContent=`${pRegLabel()} · ${pProdLabel()} · ${rows.length} สาขา · % คิดจากยอดคงค้าง · คลิกหัวคอลัมน์เพื่อเรียง`;
+  $('pTbl').innerHTML='<thead><tr>'+C.map(c=>`<th class="sortable" tabindex="0" data-k="${c[0]}">${c[1]}${c[0]===k?(d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map(x=>`<tr><td style="text-align:left">ภาค ${x.r}</td><td style="text-align:left">${esc(x.a)}</td><td style="text-align:left">${esc(x.name)}</td><td>${x.n.toLocaleString('en-US')}</td><td>${fM(x.out)}</td><td class="pct ${x.pSM>=30?'warn':''}">${f1(x.pSM)}</td><td class="pct ${cl(x.pNPL)}">${f1(x.pNPL)}</td><td>${fM(x.npl)}</td></tr>`).join('')+'</tbody>';
+}
+function renderPortInsights(T,ser){
+  const out=[], regs=selRegs();
+  out.push(`พอร์ตคงค้าง <b>${T.n.toLocaleString('en-US')} สัญญา</b> ยอด <b>${fM(T.out)} ล้านบาท</b> · NPL <b>${f1(pct(T.NPL.out,T.out))}</b> (${fM(T.NPL.out)} ล้าน) · SM <b>${f1(pct(T.SM.out,T.out))}</b> (${fM(T.SM.out)} ล้าน)`);
+  if(ser.length>1){ const s=[...ser].sort((a,b)=>pct(b.C.NPL.out,b.C.out)-pct(a.C.NPL.out,a.C.out)); out.push(`ภาคที่ NPL สูงสุดคือ <b>ภาค ${s[0].r}</b> ${f1(pct(s[0].C.NPL.out,s[0].C.out))} เทียบกับ ภาค ${s[s.length-1].r} ${f1(pct(s[s.length-1].C.NPL.out,s[s.length-1].C.out))}`); }
+  const pdr=sumCells(PORT.codes?Object.fromEntries(Object.entries(PORT.codes).map(([k,o])=>[k,[(o['14 PDR SM 31-60']||[0,0])[1]+(o['15 PDR SM 61-90']||[0,0])[1]]])):{},null,1)[0];
+  if(pdr>0) out.push(`หนี้ปรับโครงสร้าง PDR ที่อยู่ในชั้น SM มียอด <b>${fM(pdr)} ล้านบาท</b> (${f1(pct(pdr,T.out))} ของพอร์ต) ควรติดตามว่าจะไหลเป็น NPL หรือไม่`);
+  const best=(dim)=>{ const F=factorData(dim,'npl'); const r=F.labs.map((l,j)=>({l,v:F.tot[j],n:F.tc[j][0]})).filter(x=>x.v!=null&&x.n>=100&&!LAST_LABELS.has(x.l)).sort((a,b)=>b.v-a.v); return r; };
+  const lt=best('ltv'); if(lt.length>1) out.push(`LTV: กลุ่ม <b>${esc(lt[0].l)}</b> มี NPL ${f1(lt[0].v)} เทียบกับกลุ่ม ${esc(lt[lt.length-1].l)} ${f1(lt[lt.length-1].v)}`);
+  const ca=best('career'); if(ca.length>1) out.push(`อาชีพที่ NPL สูงสุด: <b>${esc(ca[0].l)}</b> ${f1(ca[0].v)} · ต่ำสุด: ${esc(ca[ca.length-1].l)} ${f1(ca[ca.length-1].v)}`);
+  const gr=best('grade'); if(gr.length>1) out.push(`เกรดลูกค้า: เกรด <b>${esc(gr[0].l)}</b> มี NPL ${f1(gr[0].v)} · เกรด ${esc(gr[gr.length-1].l)} ${f1(gr[gr.length-1].v)} ใช้ตรวจว่าเกณฑ์อนุมัติแยกความเสี่ยงได้จริงไหม`);
+  const te=best('tenure'); if(te.length>1) out.push(`อายุงานเจ้าหน้าที่: กลุ่ม <b>${esc(te[0].l)}</b> NPL ${f1(te[0].v)} · กลุ่ม ${esc(te[te.length-1].l)} ${f1(te[te.length-1].v)}`);
+  const br=brRows().filter(x=>x.out>=5e6).sort((a,b)=>b.pNPL-a.pNPL).slice(0,3); if(br.length) out.push(`สาขาที่ NPL สูงสุด (ยอดคงค้างตั้งแต่ 5 ล้านบาท): ${br.map(x=>`<b>${esc(x.name)}</b> ${f1(x.pNPL)}`).join(', ')}`);
+  $('pInsights').innerHTML=out.map(x=>`<li>${x}</li>`).join('');
+  return out.map(stripHtml);
+}
+function renderPortNotes(){
+  const S=PORT; $('pNotes').innerHTML=[
+    `ไฟล์: ${S.name} · ข้อมูล ณ ${thaiDate(S.report)} · ทั้งหมด ${S.rows.toLocaleString('en-US')} สัญญา · ยังไม่ปิด ${S.active.toLocaleString('en-US')} สัญญา`+(S.unknown?` · อ่านสถานะไม่ได้ ${S.unknown} แถว`:'')+(S.noRegion?` · ไม่มีภาค ${S.noRegion} แถว`:''),
+    'สถานะปัจจุบันใช้คอลัมน์ ContractStatus (ตรงกับ DebtStatus ของระบบ) · AgingGroupCompanyName ส่วนใหญ่เป็นสถานะตอนปิดสัญญา จึงไม่ใช้',
+    'ชั้นหนี้: P = 01–02 · SM = 03–04, 11 TDR SM, 14–15 PDR SM · NPL = 05–09, 12 TDR NPL · ยอดคงค้าง = EIRAgingRemainCost',
+    'Vintage "% สัญญาเสีย" = (สัญญาที่ตอนนี้เป็น NPL + สัญญาที่ปิดยึด/ปิดไม่คุ้มฟ้อง/ปิดฟ้อง) ÷ สัญญาที่ปล่อยในเดือนนั้น',
+    'ภาค/เขต/สาขา ใช้ของตอนทำสัญญา (NL_RegionName, NL_AreaName, NL_BranchName) จึงอาจต่างจากโครงสร้างในแท็บผลการปล่อยสินเชื่อ',
+    'LTV < 1 ในไฟล์ถือเป็นสัดส่วน (0.8 = 80%) · รายได้ 0 หรือตั้งแต่ 10 ล้านบาทขึ้นไปถือว่าไม่ระบุ · เก็บไว้ในเบราว์เซอร์เฉพาะผลสรุป ไม่เก็บรายสัญญา'
+  ].map(x=>`<li>${x}</li>`).join('');
+}
+
+/* ---------- exports ---------- */
+const pStamp=()=>`คุณภาพพอร์ต_${String(PORT.report).replace(/\//g,'-')}`;
+function portXlsx(){
+  const wb=XLSX.utils.book_new(), regs=selRegs();
+  const add=(name,aoa,w,pc=[],nc=[])=>{ const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=w.map(x=>({wch:x})); const rg=XLSX.utils.decode_range(ws['!ref']);
+    for(let R=1;R<=rg.e.r;R++){ pc.forEach(C=>{const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c&&typeof c.v==='number') c.z='0.0%';}); nc.forEach(C=>{const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c&&typeof c.v==='number') c.z='#,##0';}); }
+    XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31)); };
+  const fr=(a,b)=>b>0?a/b:'';
+  const A=[['ภาค','สัญญาคงค้าง','ยอดคงค้าง','P สัญญา','P ยอด','% P','SM สัญญา','SM ยอด','% SM','NPL สัญญา','NPL ยอด','% NPL']];
+  [...regs.map(r=>[`ภาค ${r}`,[r]]),['รวมภาคที่เลือก',regs]].forEach(([lab,rr])=>{ const C=classOf(regCells(rr)); A.push([lab,C.n,C.out,C.P.n,C.P.out,fr(C.P.out,C.out),C.SM.n,C.SM.out,fr(C.SM.out,C.out),C.NPL.n,C.NPL.out,fr(C.NPL.out,C.out)]); });
+  add('ชั้นหนี้รายภาค',A,[16,12,16,10,16,8,10,16,8,10,16,8],[5,8,11],[1,2,3,4,6,7,9,10]);
+  const stat={}; for(const k in PORT.codes){ if(!keyOk(k)) continue; const r=k.split('|')[0]; for(const [s,c] of Object.entries(PORT.codes[k])){ const o=stat[s]||(stat[s]={}); const x=o[r]||(o[r]=[0,0]); x[0]+=c[0]; x[1]+=c[1]; } }
+  const B=[['สถานะ','ชั้น',...regs.flatMap(r=>[`ภาค ${r} สัญญา`,`ภาค ${r} ยอดคงค้าง`])]];
+  Object.keys(stat).sort().forEach(s=>B.push([s,CLS_OF[s.slice(0,2)]||'',...regs.flatMap(r=>{const x=stat[s][r]||[0,0];return [x[0],x[1]];})]));
+  add('สถานะค้างชำระ',B,[28,6,...regs.flatMap(()=>[12,16])],[],regs.flatMap((_,i)=>[2+i*2,3+i*2]));
+  const V=[['เดือนที่ปล่อย','ภาค','สัญญาที่ปล่อย','ยอดปล่อย','สัญญายังไม่ปิด','ยอดคงค้าง','สัญญา NPL','ยอด NPL','สัญญาเสีย','% สัญญาเสีย','% NPL ยอดคงค้าง']];
+  Object.keys(PORT.vin).sort().forEach(c=>[...regs.map(r=>[`ภาค ${r}`,[r]]),['รวม',regs]].forEach(([lab,rr])=>{ const s=sumCells(PORT.vin[c],rr,7); if(s[0]) V.push([cohortLabel(c),lab,s[0],s[1],s[2],s[3],s[4],s[5],s[6],fr(s[6],s[0]),fr(s[5],s[3])]); }));
+  add('Vintage',V,[12,14,12,16,12,16,10,16,10,10,12],[9,10],[2,3,4,5,6,7,8]);
+  const fac=(name,list)=>{ const R=[['ปัจจัย','กลุ่ม','สัญญาคงค้าง','ยอดคงค้าง','% SM','% NPL',...regs.map(r=>`% NPL ภาค ${r}`)]];
+    list.forEach(([d,dn])=>{ const F=factorData(d,'npl'); F.labs.forEach((l,j)=>{ const c=F.tc[j]; R.push([dn,l,c[0],c[1],fr(c[3],c[1]),fr(c[5],c[1]),...F.ser.map(s=>s.v[j]==null?'':s.v[j]/100)]); }); });
+    add(name,R,[30,26,12,16,8,8,...regs.map(()=>12)],[4,5,...regs.map((_,i)=>6+i)],[2,3]); };
+  fac('ปัจจัยสินเชื่อ',DIM_CREDIT); fac('ปัจจัยลูกค้า',DIM_CUST);
+  const Br=[['ภาค','เขต','สาขา','สัญญาคงค้าง','ยอดคงค้าง','ยอด SM','% SM','ยอด NPL','% NPL']]; brRows().sort((a,b)=>a.r-b.r||String(a.name).localeCompare(b.name)).forEach(x=>Br.push([`ภาค ${x.r}`,x.a,x.name,x.n,x.out,x.sm,x.pSM==null?'':x.pSM/100,x.npl,x.pNPL==null?'':x.pNPL/100]));
+  add('สาขา',Br,[8,8,26,12,16,14,8,14,8],[6,8],[3,4,5,7]);
+  const cl={}; for(const k in PORT.closed){ if(!keyOk(k)) continue; const r=k.split('|')[0]; for(const [s,n] of Object.entries(PORT.closed[k])){ const o=cl[s]||(cl[s]={}); o[r]=(o[r]||0)+n; } }
+  const Cl=[['ประเภทการปิด',...regs.map(r=>`ภาค ${r}`),'รวม']]; Object.entries(cl).sort((a,b)=>Object.values(b[1]).reduce((s,x)=>s+x,0)-Object.values(a[1]).reduce((s,x)=>s+x,0)).forEach(([s,o])=>Cl.push([s,...regs.map(r=>o[r]||0),regs.reduce((t,r)=>t+(o[r]||0),0)]));
+  add('การปิดสัญญา',Cl,[36,...regs.map(()=>10),10],[],[...regs.map((_,i)=>1+i),regs.length+1]);
+  add.wb=wb; payXlsx(add); custXlsxSheets(add);
+  const ins=renderPortInsights(classOf(regCells()),regs.map(r=>({r,C:classOf(regCells([r]))})));
+  const Nt=[['ข้อสังเกต / คำนิยาม'],...ins.map(x=>[x]),[''],...[...document.querySelectorAll('#pNotes li')].map(li=>[li.textContent])]; const wn=XLSX.utils.aoa_to_sheet(Nt); wn['!cols']=[{wch:140}]; XLSX.utils.book_append_sheet(wb,wn,'ข้อสังเกต');
+  return saveFile(pStamp()+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]));
+}
+async function portPptx(){
+  const pptx=new PptxGenJS(); pptx.layout='LAYOUT_WIDE'; const FONT='Tahoma',INK='1F2937',GREY='6B7280',BLUE='2A78D6';
+  const regs=selRegs(), RC=regColors().map(c=>c.replace('#','').toUpperCase()), rcol=regs.map(r=>RC[r-1]), ins=renderPortInsights(classOf(regCells()),regs.map(r=>({r,C:classOf(regCells([r]))})));
+  const head=(s,t,sub)=>{ s.background={color:'FFFFFF'}; s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.33,h:0.12,fill:{color:BLUE}}); s.addText(t,{x:0.5,y:0.3,w:12.3,h:0.6,fontFace:FONT,fontSize:24,bold:true,color:INK}); if(sub) s.addText(sub,{x:0.5,y:0.88,w:12.3,h:0.4,fontFace:FONT,fontSize:13,color:GREY}); s.addText(`คุณภาพพอร์ต ณ ${thaiDate(PORT.report)}`,{x:0.5,y:7.05,w:8,h:0.3,fontFace:FONT,fontSize:10,color:GREY}); };
+  const take=(s,t)=>s.addText(t,{x:0.5,y:6.35,w:12.3,h:0.6,fontFace:FONT,fontSize:13,color:INK,fill:{color:'EEF3FA'},margin:8,valign:'middle'});
+  const ax={catAxisLabelFontFace:FONT,valAxisLabelFontFace:FONT,catAxisLabelFontSize:11,valAxisLabelFontSize:11,legendFontFace:FONT,legendFontSize:11,showLegend:true,legendPos:'t',valGridLine:{color:'E5E7EB',size:0.5},catGridLine:{style:'none'},dataLabelFontFace:FONT};
+  let s=pptx.addSlide(); s.background={color:'1F4F99'}; s.addText('คุณภาพพอร์ตสินเชื่อ',{x:0.8,y:2.2,w:11.5,h:1,fontFace:FONT,fontSize:40,bold:true,color:'FFFFFF'});
+  s.addText(`ข้อมูล ณ ${thaiDate(PORT.report)} · ${pRegLabel()} · ${pProdLabel()}`,{x:0.8,y:3.3,w:11.5,h:0.6,fontFace:FONT,fontSize:20,color:'DCE8F8'});
+  s=pptx.addSlide(); head(s,'ข้อสังเกตคุณภาพพอร์ต',`${pRegLabel()} · ${pProdLabel()}`);
+  s.addText(ins.map(x=>({text:x,options:{bullet:true,breakLine:true}})),{x:0.6,y:1.5,w:12.1,h:5.2,fontFace:FONT,fontSize:15,color:INK,valign:'top',paraSpaceAfter:8});
+  const C=regs.map(r=>({r,C:classOf(regCells([r]))})), T=classOf(regCells());
+  s=pptx.addSlide(); head(s,'เปรียบเทียบภาค แยกตามชั้นหนี้','สัดส่วนยอดคงค้าง · '+pProdLabel());
+  const cats=['P','SM','NPL'].map(k=>`ชั้น ${k} · รวม ${f1(pct(T[k].out,T.out))}`);
+  s.addChart(pptx.charts.BAR,C.map(x=>({name:'ภาค '+x.r,labels:cats,values:['P','SM','NPL'].map(k=>+(pct(x.C[k].out,x.C.out)||0).toFixed(1))})),{x:0.5,y:1.4,w:12.3,h:4.8,...ax,barDir:'col',barGrouping:'clustered',chartColors:rcol,showValue:true,dataLabelFormatCode:'0.0"%"',dataLabelFontSize:11,valAxisLabelFormatCode:'0"%"',barGapWidthPct:60});
+  take(s,ins[1]||ins[0]);
+  const codes=STATUS_ORDER, stat=rr=>{ const o={}; for(const k in PORT.codes){ if(!keyOk(k,rr)) continue; for(const [st,c] of Object.entries(PORT.codes[k])){ const x=o[st.slice(0,2)]||(o[st.slice(0,2)]={n:st,v:0}); x.v+=c[1]; } } return o; };
+  const labsB=[...regs.map(r=>'ภาค '+r),'รวม'], sb=[...regs.map(r=>stat([r])),stat(regs)], pres=codes.filter(cd=>sb.some(o=>o[cd]));
+  s=pptx.addSlide(); head(s,'รายละเอียดสถานะค้างชำระ','สัดส่วนยอดคงค้าง · เขียว = P · เหลือง/ส้ม = SM · แดง = NPL');
+  s.addChart(pptx.charts.BAR,pres.map(cd=>({name:(sb.find(o=>o[cd])[cd].n),labels:labsB,values:sb.map(o=>{ const t=Object.values(o).reduce((a,x)=>a+x.v,0); return o[cd]&&t?+(o[cd].v/t*100).toFixed(1):0; })})),
+    {x:0.5,y:1.4,w:12.3,h:5.3,...ax,legendPos:'b',legendFontSize:9,barDir:'bar',barGrouping:'percentStacked',chartColors:pres.map(cd=>STATUS_COL[cd].replace('#','')),catAxisOrientation:'maxMin'});
+  const vm=$('pVm').value, coh=Object.keys(PORT.vin).sort().filter(c=>PST.vinFrom==='all'||c.slice(0,4)>=PST.vinFrom), vIsP=vm==='bad'||vm==='npl';
+  const vv=c=>vm==='bad'?pct(c[6],c[0]):vm==='npl'?pct(c[5],c[3]):vm==='amt'?c[1]/1e6:c[0];
+  s=pptx.addSlide(); head(s,'Vintage: คุณภาพหนี้ตามเดือนที่ปล่อย',($('pVm').selectedOptions[0]||{}).textContent);
+  s.addChart(pptx.charts.LINE,regs.map(r=>({name:'ภาค '+r,labels:coh.map(cohortLabel),values:coh.map(c=>{ const x=sumCells(PORT.vin[c],[r],7); return x[0]>=(vIsP?20:1)?+(vv(x)).toFixed(1):null; })})),{x:0.5,y:1.4,w:12.3,h:4.8,...ax,chartColors:rcol,lineSize:2,lineDataSymbolSize:4,catAxisLabelFontSize:9,valAxisLabelFormatCode:vIsP?'0"%"':'#,##0'});
+  take(s,$('pn3').textContent||'');
+  [['pD4','pM4','ปัจจัยด้านสินเชื่อและหลักประกัน','pn4'],['pD5','pM5','ปัจจัยด้านลูกค้าและเจ้าหน้าที่','pn5']].forEach(([dS,mS,tt,nn])=>{ const dim=$(dS).value, met=$(mS).value, F=factorData(dim,met);
+    s=pptx.addSlide(); head(s,`${tt} · ${($(dS).selectedOptions[0]||{}).textContent}`,`${($(mS).selectedOptions[0]||{}).textContent} · ${pRegLabel()} · ${pProdLabel()}`);
+    s.addChart(pptx.charts.BAR,F.ser.map(x=>({name:'ภาค '+x.r,labels:F.labs,values:x.v.map(v=>v==null?0:+v.toFixed(1))})),{x:0.5,y:1.4,w:12.3,h:4.8,...ax,barDir:'col',barGrouping:'clustered',chartColors:rcol,showValue:F.labs.length*regs.length<=28,dataLabelFormatCode:F.isP?'0.0"%"':'#,##0.0',dataLabelFontSize:9,valAxisLabelFormatCode:F.isP?'0"%"':'#,##0',catAxisLabelFontSize:F.labs.length>8?9:11});
+    take(s,$(nn).textContent||''); });
+  payPptx(pptx,head,take,ax,FONT,INK);
+  custPptx(pptx,head,take,ax,FONT,INK);
+  const br=brRows().filter(x=>x.out>=5e6).sort((a,b)=>b.pNPL-a.pNPL).slice(0,15);
+  if(br.length){ s=pptx.addSlide(); head(s,'สาขาที่ NPL สูงสุด',`15 อันดับ · เฉพาะสาขาที่ยอดคงค้างตั้งแต่ 5 ล้านบาท · ${pProdLabel()}`);
+    s.addTable([['ภาค','เขต','สาขา','สัญญา','ยอดคงค้าง (ล้าน)','% SM','% NPL','ยอด NPL (ล้าน)'].map(x=>({text:x,options:{bold:true,fill:{color:'F3F4F6'},align:'center'}})),
+      ...br.map(x=>[`ภาค ${x.r}`,x.a,x.name,x.n.toLocaleString('en-US'),fM(x.out),f1(x.pSM),f1(x.pNPL),fM(x.npl)].map((v,i)=>({text:String(v),options:{align:i<3?'left':'right',color:i===6?'C53030':INK,bold:i===6}})))],
+      {x:0.5,y:1.35,w:12.3,colW:[0.9,0.9,3.2,1.2,1.9,1.2,1.2,1.8],fontFace:FONT,fontSize:11,color:INK,border:{type:'solid',color:'E5E7EB',pt:0.5},rowH:0.3}); }
+  return saveFile(pStamp()+'.pptx',await pptx.write({outputType:'blob'}));
+}
+async function portPdf(){ return saveFile(pStamp()+'.pdf',await blocksToPdf('[data-pdf="head"], #tabPort [data-pdf]')); }
+
+/* ---------- wiring ---------- */
+(function portInit(){
+  const fillSel=(id,list)=>{ $(id).innerHTML=list.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); };
+  fillSel('pD4',DIM_CREDIT); fillSel('pD5',DIM_CUST); fillSel('pM4',METRICS); fillSel('pM5',METRICS);
+  try{ const sv=JSON.parse(localStorage.getItem('port-ui')||'{}'); ['pM1','pVm','pD4','pM4','pD5','pM5'].forEach(id=>{ if(sv[id]&&[...$(id).options].some(o=>o.value===sv[id])) $(id).value=sv[id]; }); ['pLbl1','pLbl4','pLbl5'].forEach(id=>{ if(id in sv) $(id).checked=!!sv[id]; }); if(sv.vinFrom) PST.vinFrom=sv.vinFrom; }catch(_){}
+  const saveUi=()=>{ try{ const o={vinFrom:PST.vinFrom}; ['pM1','pVm','pD4','pM4','pD5','pM5'].forEach(id=>o[id]=$(id).value); ['pLbl1','pLbl4','pLbl5'].forEach(id=>o[id]=$(id).checked); localStorage.setItem('port-ui',JSON.stringify(o)); }catch(_){} };
+  ['pM1','pVm','pD4','pM4','pD5','pM5','pLbl1','pLbl4','pLbl5','pVf','pProd'].forEach(id=>{ const el=$(id); el.addEventListener('click',e=>e.stopPropagation()); el.addEventListener('change',()=>{ if(id==='pVf') PST.vinFrom=el.value; if(id==='pProd') PST.prod=el.value; saveUi(); renderPort(); }); });
+  document.querySelectorAll('#tabPort details').forEach(d=>d.addEventListener('click',e=>e.stopPropagation()));
+  $('pRegChips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const r=+b.dataset.r;
+    if(r===0) PST.regions=new Set([1,2,3,4]); else if(PST.regions.size===4) PST.regions=new Set([r]); else if(PST.regions.has(r)){ if(PST.regions.size>1) PST.regions.delete(r); } else PST.regions.add(r); renderPort(); });
+  $('pFile').onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(f) await portLoad(f); e.target.value=''; };
+  $('pBtnUp').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('pFile').click(); } });
+  $('pBtnClear').onclick=portClear;
+  $('pQ').oninput=e=>{ PST.q=e.target.value; renderPortTable(); };
+  $('pTbl').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const th=e.target.closest('th.sortable'); if(th){ e.preventDefault(); th.click(); } } });
+  $('pTbl').addEventListener('click',e=>{ const th=e.target.closest('th.sortable'); if(!th) return; const k=th.dataset.k; if(PST.sortKey===k) PST.sortDir*=-1; else { PST.sortKey=k; PST.sortDir=['r','a','name'].includes(k)?1:-1; } renderPortTable(); });
+  document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+  // header export buttons follow the active tab
+  $('btnXlsx').onclick=()=>busy($('btnXlsx'),'กำลังสร้าง Excel…',CUR_TAB==='port'?portXlsx:exportXlsx);
+  $('btnPptx').onclick=()=>busy($('btnPptx'),'กำลังสร้าง PowerPoint…',CUR_TAB==='port'?portPptx:exportPptx);
+  $('btnPdf').onclick=()=>busy($('btnPdf'),'กำลังสร้าง PDF…',CUR_TAB==='port'?portPdf:exportPdf);
+  const __rcP=renderCharts; renderCharts=function(){ if(CUR_TAB==='loan') __rcP(); else if(PORT) renderPort(); };
+  let tab='loan'; try{ tab=localStorage.getItem('loan-tab')||'loan'; }catch(_){}
+  kvGet('port').then(S=>{ if(S&&S.v>=1&&S.reg) PORT=S; afterPortChange(); setTab(tab==='port'?'port':'loan'); });
+  // loan data too big for localStorage is kept in IndexedDB
+  if(!DATA.length) kvGet('loan-data').then(S=>{ if(!DATA.length&&S&&Array.isArray(S.rows)&&S.rows.length&&Array.isArray(S.mno)&&S.mno.length){ DATA=S.rows; MNO=S.mno; YEAR=S.year||YEAR; SRC='ไฟล์ที่อัปโหลด: '+S.name; afterDataChange(); } });
+  afterPortChange(); setTab(tab==='port'?'port':'loan');
+})();
+</script>
+<script>
+/* ===================== Customer analysis (career · age · car · LTV) ===================== */
+const C4=[['career','อาชีพ'],['age','อายุ'],['car','ประเภทรถ'],['ltv','LTV']];
+const C4N=Object.fromEntries(C4);
+const avgLine={id:'avgLine',afterDatasetsDraw(chart,_a,o){
+  if(!o||o.v==null) return; const {ctx,chartArea:ca}=chart, horiz=chart.options.indexAxis==='y'||o.axis==='x';
+  const sc=o.axis==='y'?chart.scales.y:horiz?chart.scales.x:chart.scales.y, px=sc.getPixelForValue(o.v); ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle=o.color; ctx.lineWidth=1.5; ctx.beginPath();
+  if(o.axis==='y'||!horiz){ ctx.moveTo(ca.left,px); ctx.lineTo(ca.right,px); } else { ctx.moveTo(px,ca.top); ctx.lineTo(px,ca.bottom); } ctx.stroke(); ctx.setLineDash([]);
+  if(o.label){ ctx.font='600 11px '+getComputedStyle(document.body).fontFamily; ctx.fillStyle=o.color; if(o.axis==='y'||!horiz){ ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.lineWidth=3; ctx.strokeStyle=css('--surface'); ctx.strokeText(o.label,ca.left+6,px-3); ctx.fillText(o.label,ca.left+6,px-3); } else { ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(o.label,px+4,ca.top+2); } }
+  ctx.restore(); }};
+const bubbleLabels={id:'bubbleLabels',afterDatasetsDraw(chart,_a,o){
+  if(!o||!o.show) return; const {ctx,chartArea:ca}=chart; ctx.save(); ctx.font='600 11px '+getComputedStyle(document.body).fontFamily; ctx.textBaseline='middle'; const placed=[];
+  chart.data.datasets.forEach((ds,i)=>{ if(!chart.isDatasetVisible(i)) return; chart.getDatasetMeta(i).data.forEach((el,j)=>{ const d=ds.data[j]; if(!d||!d.lab||!d.show) return;
+    const w=ctx.measureText(d.lab).width; let x=el.x+(el.options.radius||6)+4, y=el.y; if(x+w>ca.right){ x=el.x-(el.options.radius||6)-4-w; }
+    for(const p of placed){ if(Math.abs(p.y-y)<13&&x<p.x+p.w&&x+w>p.x) y=p.y+13; } placed.push({x,y,w});
+    ctx.lineWidth=3; ctx.strokeStyle=o.halo; ctx.strokeText(d.lab,x,y); ctx.fillStyle=o.ink; ctx.fillText(d.lab,x,y); }); });
+  ctx.restore(); }};
+Chart.register(avgLine,bubbleLabels);
+function pcLabels(dim){ return factorData(dim,'n').labs; }
+function pcVal(c,met,allOut){ return met==='npl'?pct(c[5],c[1]):met==='smnpl'?pct(c[3]+c[5],c[1]):met==='share'?pct(c[1],allOut):met==='avg'?(c[0]?c[1]/c[0]:null):c[0]; }
+function crossCell(a,b,la,lb){ const P=PORT.cross[a+'|'+b]; if(P) return sumCells((P[la]||{})[lb]); const Q=PORT.cross[b+'|'+a]; return sumCells(Q?((Q[lb]||{})[la]):null); }
+function pcSegments(minN){ const T=sumCells(PORT.reg), avgN=pct(T[5],T[1]), seg=[];
+  for(let i=0;i<C4.length;i++) for(let j=i+1;j<C4.length;j++){ const a=C4[i][0], b=C4[j][0], P=PORT.cross[a+'|'+b]||{};
+    for(const la in P) for(const lb in P[la]){ if(LAST_LABELS.has(la)||LAST_LABELS.has(lb)) continue; const c=sumCells(P[la][lb]); if(c[0]<minN) continue;
+      seg.push({lab:`${C4N[a]} ${la} × ${C4N[b]} ${lb}`,n:c[0],out:c[1],npl:pct(c[5],c[1]),share:pct(c[1],T[1])}); } }
+  return {seg,avgN}; }
+function renderCust(){
+  if(!PORT) return; const has=!!PORT.cross; $('pcOld').classList.toggle('hidden',has); $('pcBody').classList.toggle('hidden',!has); if(!has) return;
+  const th=theme(), met=$('pcMet').value, T=sumCells(PORT.reg), avgN=pct(T[5],T[1]), avgSM=pct(T[3]+T[5],T[1]);
+  const isP=met==='npl'||met==='smnpl'||met==='share', ref=met==='npl'?avgN:met==='smnpl'?avgSM:met==='avg'?(T[0]?T[1]/T[0]:null):null;
+  const fmt=v=>v==null?'–':isP?v.toFixed(1)+'%':Math.round(v).toLocaleString('en-US');
+  $('pcCap').textContent=`${pRegLabel()} · ${pProdLabel()} · ไม่แสดงกลุ่มที่มีน้อยกว่า 30 สัญญา`+(ref!=null?` · เส้นประ = ค่าเฉลี่ยพอร์ต ${fmt(ref)}`:'');
+  C4.forEach(([dim])=>{ const F=factorData(dim,'n'); const rows=F.labs.map((l,j)=>({l,c:F.tc[j]})).filter(x=>x.c[0]>=30);
+    const vals=rows.map(x=>pcVal(x.c,met,T[1]));
+    const col=rows.map((x,j)=>ref==null?th.s[0]:(vals[j]>ref*1.05?th.bad:vals[j]<ref*0.95?th.good:th.target));
+    $('pcc_'+dim).textContent=`${rows.length} กลุ่ม · แท่งแดง = แย่กว่าค่าเฉลี่ยพอร์ต · แท่งเขียว = ดีกว่า · ตัวเลขในวงเล็บ = สัดส่วนยอดคงค้าง`;
+    mk('pc_'+dim,{type:'bar',data:{labels:rows.map(x=>x.l),datasets:[{label:met,data:vals.map(v=>v==null?null:+v.toFixed(2)),backgroundColor:col,borderRadius:4,barThickness:14}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false},valueLabels:{fmt:(v,i,j)=>`${fmt(v)}`+(met==='share'?'':` (${f1(pct(rows[j].c[1],T[1]))})`)},avgLine:ref==null?{}:{v:ref,color:th.ink,axis:'x'},
+        tooltip:tipBase(th,{callbacks:{label:c=>{ const x=rows[c.dataIndex].c; return [`${fmt(c.parsed.x)}`,`${x[0].toLocaleString('en-US')} สัญญา · ${fM(x[1])} ล้านบาท (${f1(pct(x[1],T[1]))} ของพอร์ต)`,`SM ${f1(pct(x[3],x[1]))} · NPL ${f1(pct(x[5],x[1]))}`]; }}})},
+        scales:{x:Object.assign(axisBase(th),{beginAtZero:true,grace:'22%',ticks:{color:th.ink2,callback:v=>isP?v+'%':v.toLocaleString('en-US')}}),y:Object.assign(axisBase(th),{grid:{display:false},ticks:{color:th.ink,autoSkip:false,font:{size:11}}})},layout:{padding:{right:8}}}}); });
+  /* risk map */
+  const md=$('pcMapDim').value, dims=md==='all'?C4.map(x=>x[0]):[md], dcol=[th.s[0],th.s[1],th.s[2],th.r[3]];
+  const ds=dims.map(dim=>{ const k=C4.findIndex(x=>x[0]===dim), F=factorData(dim,'n');
+    const pts=F.labs.map((l,j)=>({l,c:F.tc[j]})).filter(x=>x.c[0]>=30&&!LAST_LABELS.has(x.l)).map(x=>{ const sh=pct(x.c[1],T[1]), np=pct(x.c[5],x.c[1]); return {x:+sh.toFixed(2),y:+(np||0).toFixed(2),r:Math.max(4,Math.min(26,Math.sqrt(x.c[0])/6)),lab:`${x.l}`,n:x.c[0],out:x.c[1],show:sh>=3||np>=avgN*1.4||md!=='all'}; });
+    return {label:C4N[dim],data:pts,backgroundColor:hexA(dcol[k],.55),borderColor:dcol[k],borderWidth:1.5}; });
+  mk('pcMap',{type:'bubble',data:{datasets:ds},options:{plugins:{legend:legend(th),avgLine:{v:avgN,color:th.bad,axis:'y',label:`NPL เฉลี่ยพอร์ต ${f1(avgN)}`},bubbleLabels:{show:true,halo:th.surface,ink:th.ink},
+    tooltip:tipBase(th,{callbacks:{label:c=>{ const d=c.raw; return [`${c.dataset.label}: ${d.lab}`,`NPL ${d.y.toFixed(1)}% · ${d.x.toFixed(1)}% ของยอดคงค้าง`,`${d.n.toLocaleString('en-US')} สัญญา · ${fM(d.out)} ล้านบาท`]; }}})},
+    scales:{x:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'สัดส่วนยอดคงค้างในพอร์ต (%)',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% NPL',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+  const big=ds.flatMap(d=>d.data.map(p=>({...p,dim:d.label}))).filter(p=>p.y>avgN).sort((a,b)=>(b.x*(b.y-avgN))-(a.x*(a.y-avgN))).slice(0,4);
+  $('pcMapNote').textContent=big.length?`กลุ่มที่ทั้งใหญ่และ NPL สูงกว่าเฉลี่ย (กระทบพอร์ตมากที่สุด): ${big.map(p=>`${p.dim} ${p.lab} (NPL ${p.y.toFixed(1)}%, ${p.x.toFixed(1)}% ของพอร์ต)`).join(' · ')}`:'';
+  renderCustHeat(); renderCustInsights();
+}
+function renderCustHeat(){
+  const th=theme(), a=$('pcRow').value, b=$('pcCol').value, met=$('pcHM').value, T=sumCells(PORT.reg), avgN=pct(T[5],T[1]), avgSM=pct(T[3]+T[5],T[1]);
+  if(a===b){ $('pcHeat').innerHTML='<tbody><tr><td>เลือกแถวและคอลัมน์ให้ต่างกัน</td></tr></tbody>'; return; }
+  const RL=pcLabels(a), CL=pcLabels(b), isP=met!=='cnt', ref=met==='npl'?avgN:met==='smnpl'?avgSM:null;
+  const val=c=>c[0]<30?null:met==='npl'?pct(c[5],c[1]):met==='smnpl'?pct(c[3]+c[5],c[1]):met==='share'?pct(c[1],T[1]):c[0];
+  let mx=0; const M=RL.map(rl=>CL.map(cl=>{ const c=crossCell(a,b,rl,cl), v=val(c); if(v!=null&&v>mx) mx=v; return {c,v}; }));
+  const color=v=>{ if(v==null) return 'transparent'; if(ref!=null){ if(v>ref) return hexA(th.bad,Math.min(.75,.12+(v-ref)/ref*.45)); return hexA(th.good,Math.min(.5,.08+(ref-v)/ref*.5)); } return hexA(th.s[0],Math.min(.75,.06+(mx?v/mx:0)*.7)); };
+  const fmt=v=>v==null?'–':isP?v.toFixed(1)+'%':Math.round(v).toLocaleString('en-US');
+  $('pcHeatT').textContent=`ตารางไขว้: ${C4N[a]} × ${C4N[b]}`;
+  $('pcHeatCap').textContent=`${pRegLabel()} · ${pProdLabel()} · ช่องที่มีน้อยกว่า 30 สัญญาแสดง "–" · ตัวเลขเล็ก = จำนวนสัญญา · ชี้ที่ช่องเพื่อดูรายละเอียด`;
+  $('pcHeatLeg').innerHTML=ref!=null?`<span><i style="background:${hexA(th.good,.4)}"></i>ดีกว่าเฉลี่ย ${fmt(ref)}</span><span><i style="background:${hexA(th.bad,.6)}"></i>แย่กว่าเฉลี่ย</span>`:`<span><i style="background:${hexA(th.s[0],.6)}"></i>ยิ่งเข้มยิ่งมาก</span>`;
+  const rowTot=RL.map((rl,i)=>{ const s=Array(6).fill(0); M[i].forEach(x=>{ for(let k=0;k<6;k++) s[k]+=x.c[k]; }); return s; });
+  const colTot=CL.map((cl,j)=>{ const s=Array(6).fill(0); M.forEach(r=>{ for(let k=0;k<6;k++) s[k]+=r[j].c[k]; }); return s; });
+  const cell=(c,v,bold)=>`<td class="hc" style="background:${color(v)}" title="${c[0].toLocaleString('en-US')} สัญญา · ${fM(c[1])} ล้านบาท · SM ${f1(pct(c[3],c[1]))} · NPL ${f1(pct(c[5],c[1]))}">${bold?'<b>':''}${fmt(v)}${bold?'</b>':''}<br><small style="color:var(--muted);font-weight:400">${c[0]?c[0].toLocaleString('en-US'):''}</small></td>`;
+  $('pcHeat').innerHTML=`<thead><tr><th style="text-align:left">${C4N[a]} \\ ${C4N[b]}</th>${CL.map(c=>`<th style="text-align:center">${esc(c)}</th>`).join('')}<th style="text-align:center">รวม</th></tr></thead><tbody>`+
+    RL.map((rl,i)=>`<tr><td style="text-align:left;font-weight:600">${esc(rl)}</td>${M[i].map(x=>cell(x.c,x.v)).join('')}${cell(rowTot[i],val(rowTot[i]),true)}</tr>`).join('')+
+    `<tr><td style="text-align:left;font-weight:700">รวม</td>${colTot.map(c=>cell(c,val(c),true)).join('')}${cell(T,val(T),true)}</tr></tbody>`;
+  if(ref!=null){ const cells=[]; M.forEach((r,i)=>r.forEach((x,j)=>{ if(x.v!=null&&x.c[0]>=100&&!LAST_LABELS.has(RL[i])&&!LAST_LABELS.has(CL[j])) cells.push({l:`${RL[i]} × ${CL[j]}`,v:x.v,n:x.c[0]}); })); cells.sort((p,q)=>q.v-p.v);
+    $('pcHeatNote').textContent=cells.length?`ช่องที่เสี่ยงสุด (ตั้งแต่ 100 สัญญา): ${cells.slice(0,3).map(x=>`${x.l} ${fmt(x.v)} (${x.n.toLocaleString('en-US')} สัญญา)`).join(' · ')} · ดีสุด: ${cells[cells.length-1].l} ${fmt(cells[cells.length-1].v)}`:''; }
+  else $('pcHeatNote').textContent='';
+}
+function renderCustInsights(){
+  const {seg,avgN}=pcSegments(300), out=[];
+  const risky=seg.filter(s=>s.npl>avgN*1.5).sort((a,b)=>b.npl-a.npl).slice(0,4);
+  const impact=seg.filter(s=>s.npl>avgN).sort((a,b)=>(b.share*(b.npl-avgN))-(a.share*(a.npl-avgN))).slice(0,3);
+  const safe=seg.filter(s=>s.share>=3&&s.npl<avgN*0.6).sort((a,b)=>b.share-a.share).slice(0,3);
+  out.push(`NPL เฉลี่ยพอร์ต <b>${f1(avgN)}</b> · วิเคราะห์ ${seg.length} กลุ่มย่อยที่มีตั้งแต่ 300 สัญญา`);
+  if(risky.length) out.push(`กลุ่มย่อยที่ NPL สูงสุด: ${risky.map(s=>`<b>${esc(s.lab)}</b> ${f1(s.npl)}`).join(' · ')}`);
+  if(impact.length) out.push(`กลุ่มที่ดึง NPL พอร์ตมากที่สุด (ใหญ่และเสี่ยง): ${impact.map(s=>`<b>${esc(s.lab)}</b> NPL ${f1(s.npl)}, ${f1(s.share)} ของพอร์ต`).join(' · ')}`);
+  if(safe.length) out.push(`กลุ่มใหญ่ที่คุณภาพดี (ขยายได้): ${safe.map(s=>`<b>${esc(s.lab)}</b> NPL ${f1(s.npl)}, ${f1(s.share)} ของพอร์ต`).join(' · ')}`);
+  $('pcIns').innerHTML=out.map(x=>`<li>${x}</li>`).join('');
+  return out.map(stripHtml);
+}
+function custXlsxSheets(add){
+  if(!PORT.cross) return; const T=sumCells(PORT.reg);
+  const R=[['ปัจจัย','กลุ่ม','สัญญาคงค้าง','ยอดคงค้าง','สัดส่วนยอดคงค้าง','ยอดเฉลี่ย/สัญญา','% SM','% NPL']];
+  C4.forEach(([d,dn])=>{ const F=factorData(d,'n'); F.labs.forEach((l,j)=>{ const c=F.tc[j]; R.push([dn,l,c[0],c[1],c[1]/T[1],c[0]?c[1]/c[0]:'',c[1]?c[3]/c[1]:'',c[1]?c[5]/c[1]:'']); }); });
+  add('ลูกค้า 4 ปัจจัย',R,[12,26,12,16,12,14,8,8],[4,6,7],[2,3,5]);
+  const X=[]; for(let i=0;i<C4.length;i++) for(let j=i+1;j<C4.length;j++){ const a=C4[i][0], b=C4[j][0], RL=pcLabels(a), CL=pcLabels(b);
+    X.push([`% NPL: ${C4N[a]} × ${C4N[b]} (ช่องที่มีน้อยกว่า 30 สัญญาเว้นว่าง)`]); X.push([C4N[a]+' \\ '+C4N[b],...CL]);
+    RL.forEach(rl=>X.push([rl,...CL.map(cl=>{ const c=crossCell(a,b,rl,cl); return c[0]>=30&&c[1]>0?c[5]/c[1]:''; })]));
+    X.push(['จำนวนสัญญา',...CL]); RL.forEach(rl=>X.push([rl,...CL.map(cl=>crossCell(a,b,rl,cl)[0])])); X.push([]); }
+  const ws=XLSX.utils.aoa_to_sheet(X); ws['!cols']=[{wch:26},...Array(14).fill({wch:12})];
+  for(const k in ws){ if(k[0]==='!') continue; const c=ws[k]; if(typeof c.v==='number'&&c.v<1&&c.v>0) c.z='0.0%'; }
+  XLSX.utils.book_append_sheet(add.wb,ws,'ลูกค้า ตารางไขว้');
+}
+function custPptx(pptx,head,take,ax,FONT,INK){
+  if(!PORT.cross) return; const th=theme(), T=sumCells(PORT.reg), avgN=pct(T[5],T[1]);
+  let s=pptx.addSlide(); head(s,'วิเคราะห์ลูกค้า: % NPL ตามอาชีพ · อายุ · ประเภทรถ · LTV',`${pRegLabel()} · ${pProdLabel()} · NPL เฉลี่ยพอร์ต ${f1(avgN)} · ไม่แสดงกลุ่มที่มีน้อยกว่า 30 สัญญา`);
+  C4.forEach(([d,dn],k)=>{ const F=factorData(d,'n'), rows=F.labs.map((l,j)=>({l,c:F.tc[j]})).filter(x=>x.c[0]>=30), x=0.4+(k%2)*6.35, y=1.35+Math.floor(k/2)*2.85;
+    s.addChart(pptx.charts.BAR,[{name:'% NPL',labels:rows.map(r=>r.l),values:rows.map(r=>+(pct(r.c[5],r.c[1])||0).toFixed(1))}],{x,y,w:6.2,h:2.75,...ax,showLegend:false,barDir:'bar',chartColors:[k%2?'1A9FDC':'2A78D6'],showValue:true,dataLabelFormatCode:'0.0"%"',dataLabelFontSize:8,catAxisOrientation:'maxMin',catAxisLabelFontSize:8,valAxisLabelFontSize:8,showTitle:true,title:dn,titleFontFace:FONT,titleFontSize:12}); });
+  const ins=renderCustInsights(); s=pptx.addSlide(); head(s,'ข้อสังเกตกลุ่มลูกค้า',`${pRegLabel()} · ${pProdLabel()}`);
+  s.addText(ins.map(x=>({text:x,options:{bullet:true,breakLine:true}})),{x:0.6,y:1.5,w:12.1,h:5.2,fontFace:FONT,fontSize:15,color:INK,valign:'top',paraSpaceAfter:8});
+  const a=$('pcRow').value, b=$('pcCol').value; if(a===b) return; const RL=pcLabels(a), CL=pcLabels(b);
+  s=pptx.addSlide(); head(s,`ตารางไขว้ % NPL: ${C4N[a]} × ${C4N[b]}`,`แดง = แย่กว่าเฉลี่ย ${f1(avgN)} · เขียว = ดีกว่า · "–" = น้อยกว่า 30 สัญญา`);
+  const fill=v=>v==null?'FFFFFF':v>avgN*1.5?'F5B7B1':v>avgN?'FADBD8':v<avgN*0.6?'C8E6C9':'E8F5E9';
+  const rows=[[{text:`${C4N[a]} \\ ${C4N[b]}`,options:{bold:true,fill:{color:'F3F4F6'}}},...CL.map(c=>({text:c,options:{bold:true,fill:{color:'F3F4F6'},align:'center'}}))],
+    ...RL.map(rl=>[{text:rl,options:{bold:true}},...CL.map(cl=>{ const c=crossCell(a,b,rl,cl), v=c[0]>=30?pct(c[5],c[1]):null; return {text:v==null?'–':v.toFixed(1)+'%',options:{align:'center',fill:{color:fill(v)}}}; })])];
+  const cw=Math.min(1.2,(12.3-2.2)/CL.length); s.addTable(rows,{x:0.5,y:1.35,w:2.2+cw*CL.length,colW:[2.2,...CL.map(()=>cw)],fontFace:FONT,fontSize:CL.length>8?8:10,color:INK,border:{type:'solid',color:'E5E7EB',pt:0.5},rowH:0.28});
+}
+(function custInit(){
+  const opts=C4.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('pcRow').innerHTML=opts; $('pcCol').innerHTML=opts; $('pcRow').value='career'; $('pcCol').value='age';
+  try{ const sv=JSON.parse(localStorage.getItem('port-cust')||'{}'); ['pcMet','pcMapDim','pcRow','pcCol','pcHM'].forEach(id=>{ if(sv[id]&&[...$(id).options].some(o=>o.value===sv[id])) $(id).value=sv[id]; }); }catch(_){}
+  ['pcMet','pcMapDim','pcRow','pcCol','pcHM'].forEach(id=>{ const el=$(id); el.addEventListener('click',e=>e.stopPropagation()); el.addEventListener('change',()=>{
+    try{ const o={}; ['pcMet','pcMapDim','pcRow','pcCol','pcHM'].forEach(k=>o[k]=$(k).value); localStorage.setItem('port-cust',JSON.stringify(o)); }catch(_){}
+    if(id==='pcRow'||id==='pcCol'||id==='pcHM') renderCustHeat(); else renderCust(); }); });
+  const __rp=renderPort; renderPort=function(){ __rp(); renderCust(); };
+  if(PORT&&CUR_TAB==='port') renderCust();
+})();
+</script>
+<script>
+/* ===================== Payment performance & interest ===================== */
+const PAY_DIMS=[['career','อาชีพ'],['age','ช่วงอายุ'],['car','ประเภทรถ'],['ltv','ช่วง LTV'],['prod','ประเภทสินเชื่อ'],['grade','เกรดลูกค้า'],['period','จำนวนงวด'],['rate','กลุ่มอัตราดอกเบี้ย'],['salary','รายได้ต่อเดือน']];
+const OUTC=[['ปิดก่อนกำหนด','#2f9e66'],['ปิดปกติ','#8fd19e'],['รีไฟแนนซ์','#5aa9e6'],['ปิดเพื่อปรับโครงสร้าง','#f2c76e'],['ปิดหลังกำหนด','#e09a2f'],['ปิดเสียหาย (ยึด/ฟ้อง)','#c53030']];
+const PYST={sortKey:'out',sortDir:-1};
+const payTot=c=>({n:c[0],out:c[1],rate:c[1]?c[2]/c[1]:null,it:c[3],recv:c[4],rem:c[3]-c[4],risk:c[5],paid:c[7]?c[6]/c[7]*100:null,on:c[0]?c[8]/c[0]*100:null,late30:c[0]?c[9]/c[0]*100:null,lateAvg:c[11]?c[10]/c[11]:null});
+function payRows(dim){
+  const D=PORT.pay[dim]||{}, F=PORT.dims[dim]||{}, C=PORT.cdims[dim]||{}, T=sumCells(PORT.reg), rows=[];
+  for(const lab of Object.keys(D)){ const p=payTot(sumCells(D[lab],null,12)); if(!p.n) continue; const d=sumCells(F[lab]); const cl=sumCells(C[lab]); const cn=cl.reduce((s,x)=>s+x,0);
+    const npl=pct(d[5],d[1]);
+    rows.push({lab,...p,share:pct(p.out,T[1]),npl,sm:pct(d[3],d[1]),adj:p.rate!=null&&npl!=null?p.rate-npl:null,cn,cl,good:cn?(cl[0]+cl[1])/cn*100:null,loss:cn?cl[5]/cn*100:null}); }
+  return rows;
+}
+function renderPay(){
+  if(!PORT) return; const has=!!PORT.pay; $('pyOld').classList.toggle('hidden',has); $('pyBody').classList.toggle('hidden',!has); if(!has) return;
+  const th=theme(), P=payTot(sumCells(PORT.payReg,null,12)), T=sumCells(PORT.reg), nplAll=pct(T[5],T[1]);
+  const tile=(lab,val,sub,cl)=>`<div class="card kpi"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${cl?`<span class="pill ${cl}">${sub}</span>`:`<span>${sub}</span>`}</div></div>`;
+  $('pyKpis').innerHTML=tile('อัตราดอกเบี้ยเฉลี่ย',P.rate==null?'–':P.rate.toFixed(2)+'% <small>ต่อปี</small>',`ถ่วงยอดคงค้าง · หลังหัก NPL ≈ ${P.rate==null?'–':(P.rate-nplAll).toFixed(1)+'%'}`)+
+    tile('ดอกเบี้ยตามสัญญา',fM(P.it)+' <small>ล้านบาท</small>',`สัญญาที่ยังไม่ปิด ${P.n.toLocaleString('en-US')} สัญญา`)+
+    tile('ดอกเบี้ยรับแล้ว (ประมาณ)',fM(P.recv)+' <small>ล้านบาท</small>',`${f1(pct(P.recv,P.it))} · คงเหลือ ${fM(P.rem)} ล้าน`,'good')+
+    tile('ดอกเบี้ยเสี่ยงไม่ได้รับ',fM(P.risk)+' <small>ล้านบาท</small>',`${f1(pct(P.risk,P.rem))} ของดอกเบี้ยคงเหลือ (สัญญา NPL)`,'bad')+
+    tile('ชำระตามงวด',f1(P.paid),`ชำระตรงเวลา ${f1(P.on)} · ค้างไม่เกิน 30 วัน ${f1(P.late30)}`,P.paid>=90?'good':P.paid>=80?'warn':'bad');
+  /* ranking table */
+  const dim=$('pyDim').value, dn=($('pyDim').selectedOptions[0]||{}).textContent||dim; let rows=payRows(dim);
+  const k=PYST.sortKey, d=PYST.sortDir; rows.sort((a,b)=>{ const x=a[k],y=b[k]; if(x==null) return 1; if(y==null) return -1; return (typeof x==='string'?x.localeCompare(y):x-y)*d; });
+  const cols=[['lab',dn],['n','สัญญาคงค้าง'],['out','ยอดคงค้าง (ล้าน)'],['share','% พอร์ต'],['rate','ดอกเบี้ย %/ปี'],['on','ชำระตรงเวลา'],['paid','ชำระตามงวด'],['sm','% SM'],['npl','% NPL'],['adj','ดอกเบี้ยหลังหัก NPL'],['recv','ดอกเบี้ยรับแล้ว (ล้าน)'],['risk','ดอกเบี้ยเสี่ยง (ล้าน)'],['good','ปิดดี*'],['loss','ปิดเสียหาย*']];
+  const best=key=>{ const v=rows.filter(r=>r[key]!=null&&r.n>=100); return v.length?v.reduce((a,b)=>b[key]>a[key]?b:a):null; };
+  const cl=(key,v)=>v==null?'':key==='npl'?(v>nplAll*1.2?'bad':v<nplAll*0.8?'good':''):key==='on'||key==='paid'||key==='good'?(v>=(key==='paid'?92:key==='on'?70:40)?'good':v<(key==='paid'?85:key==='on'?55:30)?'bad':''):key==='loss'?(v>=15?'bad':v<=8?'good':''):key==='adj'?(v>=14?'good':v<11?'bad':''):'';
+  const fmt=(key,v)=>v==null?'–':key==='lab'?esc(v):key==='n'?v.toLocaleString('en-US'):['out','recv','risk'].includes(key)?fM(v):key==='rate'||key==='adj'?v.toFixed(1)+'%':f1(v);
+  $('pyT').textContent=`จัดอันดับกลุ่มลูกค้าตาม${dn}`;
+  $('pyCap').textContent=`${pRegLabel()} · ${pProdLabel()} · ${rows.length} กลุ่ม · คลิกหัวคอลัมน์เพื่อเรียง (เช่น เรียง % NPL หรือ ยอดคงค้าง) · * = สัญญาที่ปิดแล้ว · สีเขียว/แดง = ดี/แย่กว่าภาพรวม`;
+  $('pyTbl').innerHTML='<thead><tr>'+cols.map(c=>`<th class="sortable" tabindex="0" data-k="${c[0]}" style="${c[0]==='lab'?'text-align:left':''}">${c[1]}${c[0]===k?(d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+cols.map(c=>c[0]==='lab'?`<td style="text-align:left;font-weight:600">${fmt('lab',r.lab)}</td>`:`<td class="${cl(c[0],r[c[0]])?'pct '+cl(c[0],r[c[0]]):''}">${fmt(c[0],r[c[0]])}</td>`).join('')+'</tr>').join('')+
+    `<tr style="font-weight:700"><td style="text-align:left">รวม</td><td>${P.n.toLocaleString('en-US')}</td><td>${fM(P.out)}</td><td>100.0%</td><td>${P.rate==null?'–':P.rate.toFixed(1)+'%'}</td><td>${f1(P.on)}</td><td>${f1(P.paid)}</td><td>${f1(pct(T[3],T[1]))}</td><td>${f1(nplAll)}</td><td>${P.rate==null?'–':(P.rate-nplAll).toFixed(1)+'%'}</td><td>${fM(P.recv)}</td><td>${fM(P.risk)}</td><td></td><td></td></tr></tbody>`;
+  const big=[...rows].filter(r=>!LAST_LABELS.has(r.lab)).sort((a,b)=>b.out-a.out)[0], hiN=[...rows].filter(r=>r.n>=100&&!LAST_LABELS.has(r.lab)).sort((a,b)=>b.npl-a.npl)[0], bAdj=best('adj'), wOn=[...rows].filter(r=>r.n>=100&&!LAST_LABELS.has(r.lab)).sort((a,b)=>a.on-b.on)[0];
+  $('pyNote').innerHTML=[big&&`ยอดคงค้างสูงสุด: <b>${esc(big.lab)}</b> ${fM(big.out)} ล้าน (${f1(big.share)})`,hiN&&`NPL สูงสุด (ตั้งแต่ 100 สัญญา): <b>${esc(hiN.lab)}</b> ${f1(hiN.npl)}`,wOn&&`ชำระตรงเวลาต่ำสุด: <b>${esc(wOn.lab)}</b> ${f1(wOn.on)}`,bAdj&&`ดอกเบี้ยหลังหัก NPL ดีสุด: <b>${esc(bAdj.lab)}</b> ${bAdj.adj.toFixed(1)}%`].filter(Boolean).join(' · ');
+  /* risk-return bubble */
+  const pts=rows.filter(r=>r.n>=30&&r.rate!=null&&r.npl!=null&&!LAST_LABELS.has(r.lab));
+  $('pyT1').textContent=`ดอกเบี้ย เทียบ ความเสี่ยง · ${dn}`;
+  $('pyC1').textContent='แกนนอน = % NPL · แกนตั้ง = อัตราดอกเบี้ยเฉลี่ย · ขนาดวง = ยอดคงค้าง · เส้นประ = ภาพรวม · มุมซ้ายบน = ดอกเบี้ยสูง เสี่ยงต่ำ (ดีที่สุด)';
+  const mxOut=Math.max(1,...pts.map(r=>r.out));
+  mk('py1',{type:'bubble',data:{datasets:[{label:dn,data:pts.map(r=>({x:+r.npl.toFixed(2),y:+r.rate.toFixed(2),r:Math.max(5,Math.sqrt(r.out/mxOut)*28),lab:r.lab,show:true,o:r})),backgroundColor:pts.map(r=>hexA(r.npl>nplAll?th.bad:th.good,.5)),borderColor:pts.map(r=>r.npl>nplAll?th.bad:th.good),borderWidth:1.5}]},
+    options:{plugins:{legend:{display:false},bubbleLabels:{show:true,halo:th.surface,ink:th.ink},avgLine:{v:P.rate,color:th.ink2,axis:'y',label:`ดอกเบี้ยเฉลี่ย ${P.rate==null?'':P.rate.toFixed(1)+'%'}`},
+      tooltip:tipBase(th,{callbacks:{label:c=>{ const r=c.raw.o; return [`${r.lab}`,`ดอกเบี้ย ${r.rate.toFixed(1)}% · NPL ${f1(r.npl)} · หลังหัก ${r.adj.toFixed(1)}%`,`${fM(r.out)} ล้านบาท · ${r.n.toLocaleString('en-US')} สัญญา`]; }}})},
+      scales:{x:Object.assign(axisBase(th),{beginAtZero:true,title:{display:true,text:'% NPL',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{title:{display:true,text:'อัตราดอกเบี้ยเฉลี่ย (%/ปี)',color:th.ink2},ticks:{color:th.ink2,callback:v=>v+'%'}})}}});
+  const adj=pts.filter(r=>r.n>=100).sort((a,b)=>a.adj-b.adj);
+  $('pyN1').textContent=adj.length>1?`ดอกเบี้ยหลังหัก NPL ต่ำสุด: ${adj.slice(0,2).map(r=>`${r.lab} ${r.adj.toFixed(1)}%`).join(', ')} · สูงสุด: ${adj.slice(-2).reverse().map(r=>`${r.lab} ${r.adj.toFixed(1)}%`).join(', ')} · ภาพรวม ${P.rate==null?'–':(P.rate-nplAll).toFixed(1)+'%'}`:'';
+  /* closed outcomes stacked */
+  const cr=rows.filter(r=>r.cn>=30).sort((a,b)=>b.cn-a.cn).slice(0,14);
+  $('pyT2').textContent=`ผลการชำระของสัญญาที่ปิดแล้ว · ${dn}`;
+  $('pyC2').textContent='สัดส่วนจำนวนสัญญาที่ปิดแล้ว แยกตามลักษณะการปิด · ตัวเลขหลังชื่อ = จำนวนสัญญาที่ปิด';
+  mk('py2',{type:'bar',data:{labels:cr.map(r=>`${r.lab} (${r.cn.toLocaleString('en-US')})`),datasets:OUTC.map(([n,c],i)=>({label:n,data:cr.map(r=>+(r.cl[i]/r.cn*100).toFixed(2)),backgroundColor:c,borderColor:th.surface,borderWidth:1,stack:'s',barPercentage:.75}))},
+    options:{indexAxis:'y',plugins:{legend:Object.assign(legend(th),{position:'bottom'}),tooltip:tipBase(th,{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.x.toFixed(1)}% (${cr[c.dataIndex].cl[c.datasetIndex].toLocaleString('en-US')} สัญญา)`}})},
+      scales:{x:Object.assign(axisBase(th),{stacked:true,max:100,ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{stacked:true,grid:{display:false},ticks:{color:th.ink,autoSkip:false,font:{size:11}}})}}});
+  const lossR=cr.filter(r=>r.cn>=300&&!LAST_LABELS.has(r.lab)).sort((a,b)=>b.loss-a.loss);
+  $('pyN2').textContent=lossR.length?`ปิดเสียหายสูงสุด: ${lossR.slice(0,2).map(r=>`${r.lab} ${f1(r.loss)}`).join(', ')} · ต่ำสุด: ${lossR[lossR.length-1].lab} ${f1(lossR[lossR.length-1].loss)} · ปิดดี (ก่อนกำหนด+ปกติ) สูงสุด: ${[...lossR].sort((a,b)=>b.good-a.good)[0].lab} ${f1([...lossR].sort((a,b)=>b.good-a.good)[0].good)}`:'';
+  /* active payment status stacked */
+  const ar=rows.filter(r=>r.n>=30).sort((a,b)=>b.out-a.out).slice(0,14);
+  const st=[['ชำระตรงเวลา (01)',r=>r.on,'#2f9e66'],['ค้างไม่เกิน 30 วัน (02)',r=>r.late30,'#8fd19e'],['SM (31–90 วัน, PDR/TDR SM)',r=>r.smN,'#eeb64b'],['NPL (เกิน 90 วัน)',r=>r.nplN,'#c53030']];
+  ar.forEach(r=>{ const dd=sumCells((PORT.dims[dim]||{})[r.lab]); r.smN=pct(dd[2],dd[0]); r.nplN=pct(dd[4],dd[0]); });
+  $('pyT3').textContent=`สถานะการชำระของสัญญาที่ยังไม่ปิด · ${dn}`;
+  $('pyC3').textContent='สัดส่วนจำนวนสัญญาที่ยังไม่ปิด แยกตามสถานะการชำระ ณ วันที่ข้อมูล · เรียงตามยอดคงค้าง';
+  mk('py3',{type:'bar',data:{labels:ar.map(r=>r.lab),datasets:st.map(([n,f,c])=>({label:n,data:ar.map(r=>{ const v=f(r); return v==null?0:+v.toFixed(2); }),backgroundColor:c,borderColor:th.surface,borderWidth:1,stack:'s',barPercentage:.75}))},
+    options:{indexAxis:'y',plugins:{legend:Object.assign(legend(th),{position:'bottom'}),tooltip:tipBase(th,{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.x.toFixed(1)}%`}})},
+      scales:{x:Object.assign(axisBase(th),{stacked:true,max:100,ticks:{color:th.ink2,callback:v=>v+'%'}}),y:Object.assign(axisBase(th),{stacked:true,grid:{display:false},ticks:{color:th.ink,autoSkip:false,font:{size:11}}})}}});
+}
+function payXlsx(add){
+  if(!PORT.pay) return; const P=payTot(sumCells(PORT.payReg,null,12)), T=sumCells(PORT.reg);
+  const R=[['ปัจจัย','กลุ่ม','สัญญาคงค้าง','ยอดคงค้าง','% พอร์ต','ดอกเบี้ยเฉลี่ย %/ปี','ชำระตรงเวลา','ค้างไม่เกิน 30 วัน','ชำระตามงวด','% SM','% NPL','ดอกเบี้ยหลังหัก NPL','ดอกเบี้ยตามสัญญา','ดอกเบี้ยรับแล้ว (ประมาณ)','ดอกเบี้ยเสี่ยงไม่ได้รับ','สัญญาที่ปิด',...OUTC.map(o=>o[0])]];
+  const pc=v=>v==null?'':v/100;
+  PAY_DIMS.forEach(([dd,dn])=>payRows(dd).sort((a,b)=>b.out-a.out).forEach(r=>R.push([dn,r.lab,r.n,r.out,pc(r.share),pc(r.rate),pc(r.on),pc(r.late30),pc(r.paid),pc(r.sm),pc(r.npl),pc(r.adj),r.it,r.recv,r.risk,r.cn,...r.cl.map(x=>r.cn?x/r.cn:'')])));
+  R.push(['รวม','',P.n,P.out,1,pc(P.rate),pc(P.on),pc(P.late30),pc(P.paid),pc(pct(T[3],T[1])),pc(pct(T[5],T[1])),pc(P.rate-pct(T[5],T[1])),P.it,P.recv,P.risk]);
+  add('ผลการชำระและดอกเบี้ย',R,[14,24,12,16,8,10,10,10,10,8,8,10,16,16,16,10,...OUTC.map(()=>12)],[4,5,6,7,8,9,10,11,16,17,18,19,20,21],[2,3,12,13,14,15]);
+}
+function payPptx(pptx,head,take,ax,FONT,INK){
+  if(!PORT.pay) return; const P=payTot(sumCells(PORT.payReg,null,12)), T=sumCells(PORT.reg), nplAll=pct(T[5],T[1]), dim=$('pyDim').value, dn=($('pyDim').selectedOptions[0]||{}).textContent||dim;
+  let s=pptx.addSlide(); head(s,'ผลการชำระและดอกเบี้ย',`${pRegLabel()} · ${pProdLabel()} · ดอกเบี้ยรับแล้วเป็นค่าประมาณ (เฉลี่ยเท่ากันทุกงวด)`);
+  const k=[['อัตราดอกเบี้ยเฉลี่ย',P.rate==null?'–':P.rate.toFixed(2)+'%',`หลังหัก NPL ≈ ${(P.rate-nplAll).toFixed(1)}%`],['ดอกเบี้ยตามสัญญา',fM(P.it)+' ล้าน',`${P.n.toLocaleString('en-US')} สัญญาที่ยังไม่ปิด`],['ดอกเบี้ยรับแล้ว (ประมาณ)',fM(P.recv)+' ล้าน',`${f1(pct(P.recv,P.it))} · คงเหลือ ${fM(P.rem)} ล้าน`],['ดอกเบี้ยเสี่ยงไม่ได้รับ',fM(P.risk)+' ล้าน','ดอกเบี้ยคงเหลือของสัญญา NPL'],['ชำระตามงวด',f1(P.paid),`ตรงเวลา ${f1(P.on)}`],['NPL',f1(nplAll),`${fM(T[5])} ล้านบาท`]];
+  k.forEach((c,i)=>{ const x=0.5+(i%3)*4.15, y=1.5+Math.floor(i/3)*2.1; s.addShape(pptx.ShapeType.roundRect,{x,y,w:3.95,h:1.9,fill:{color:'F3F4F6'},line:{color:'E5E7EB'},rectRadius:0.1});
+    s.addText(c[0],{x:x+0.2,y:y+0.15,w:3.6,h:0.4,fontFace:FONT,fontSize:13,color:'6B7280'}); s.addText(c[1],{x:x+0.2,y:y+0.6,w:3.6,h:0.7,fontFace:FONT,fontSize:26,bold:true,color:INK}); s.addText(c[2],{x:x+0.2,y:y+1.3,w:3.6,h:0.45,fontFace:FONT,fontSize:11,color:'6B7280'}); });
+  const rows=payRows(dim).sort((a,b)=>b.out-a.out).slice(0,14);
+  s=pptx.addSlide(); head(s,`จัดอันดับกลุ่มลูกค้าตาม${dn}`,`${pRegLabel()} · ${pProdLabel()} · เรียงตามยอดคงค้าง`);
+  const hd=['กลุ่ม','สัญญา','ยอดคงค้าง (ล้าน)','% พอร์ต','ดอกเบี้ย','ชำระตรงเวลา','% NPL','หลังหัก NPL','ปิดเสียหาย'];
+  s.addTable([hd.map(x=>({text:x,options:{bold:true,fill:{color:'F3F4F6'},align:'center'}})),...rows.map(r=>[r.lab,r.n.toLocaleString('en-US'),fM(r.out),f1(r.share),r.rate==null?'–':r.rate.toFixed(1)+'%',f1(r.on),f1(r.npl),r.adj==null?'–':r.adj.toFixed(1)+'%',f1(r.loss)].map((v,i)=>({text:String(v),options:{align:i?'right':'left',color:(i===6&&r.npl>nplAll*1.2)?'C53030':INK}})))],
+    {x:0.5,y:1.35,w:12.3,colW:[2.7,1.1,1.5,1.0,1.1,1.3,1.0,1.3,1.3],fontFace:FONT,fontSize:11,color:INK,border:{type:'solid',color:'E5E7EB',pt:0.5},rowH:0.3});
+  take(s,$('pyNote').textContent||'');
+  const cr=payRows(dim).filter(r=>r.cn>=30).sort((a,b)=>b.cn-a.cn).slice(0,12);
+  s=pptx.addSlide(); head(s,`ผลการชำระของสัญญาที่ปิดแล้ว · ${dn}`,'สัดส่วนจำนวนสัญญาที่ปิด แยกตามลักษณะการปิด');
+  s.addChart(pptx.charts.BAR,OUTC.map(([n],i)=>({name:n,labels:cr.map(r=>r.lab),values:cr.map(r=>+(r.cl[i]/r.cn*100).toFixed(1))})),{x:0.5,y:1.4,w:12.3,h:5.4,...ax,legendPos:'b',barDir:'bar',barGrouping:'percentStacked',chartColors:OUTC.map(o=>o[1].replace('#','')),catAxisOrientation:'maxMin',catAxisLabelFontSize:10});
+}
+(function payInit(){
+  $('pyDim').innerHTML=PAY_DIMS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  try{ const sv=JSON.parse(localStorage.getItem('port-pay')||'{}'); if(sv.dim&&PAY_DIMS.some(x=>x[0]===sv.dim)) $('pyDim').value=sv.dim; if(sv.k){ PYST.sortKey=sv.k; PYST.sortDir=sv.d||-1; } }catch(_){}
+  const save=()=>{ try{ localStorage.setItem('port-pay',JSON.stringify({dim:$('pyDim').value,k:PYST.sortKey,d:PYST.sortDir})); }catch(_){} };
+  $('pyDim').addEventListener('click',e=>e.stopPropagation()); $('pyDim').addEventListener('change',()=>{ save(); renderPay(); });
+  $('pyTbl').addEventListener('click',e=>{ const th=e.target.closest('th.sortable'); if(!th) return; const k=th.dataset.k; if(PYST.sortKey===k) PYST.sortDir*=-1; else { PYST.sortKey=k; PYST.sortDir=k==='lab'?1:-1; } save(); renderPay(); });
+  $('pyTbl').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const th=e.target.closest('th.sortable'); if(th){ e.preventDefault(); th.click(); } } });
+  document.querySelectorAll('#pyBody details').forEach(d=>d.addEventListener('click',e=>e.stopPropagation()));
+  // theme selector inside the portfolio tab, kept in sync with the loan tab's selector
+  $('pSkin').innerHTML=$('selSkin').innerHTML; $('pSkin').value=$('selSkin').value;
+  $('pSkin').addEventListener('change',e=>{ $('selSkin').value=e.target.value; applySkin(e.target.value,true); });
+  $('selSkin').addEventListener('change',e=>{ $('pSkin').value=e.target.value; });
+  const __rp2=renderPort; renderPort=function(){ __rp2(); renderPay(); $('pSkin').value=$('selSkin').value; };
+  if(PORT&&CUR_TAB==='port') renderPay();
+})();
 </script>
 </body>
 </html>
